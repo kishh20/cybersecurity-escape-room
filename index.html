@@ -3,35 +3,349 @@
 <title>Midnight Lockdown</title>
 <meta name="claude:search" content="Room 1 of a cybersecurity escape room: a 3D corporate reception after a breach. Players examine objects, search door logs in a terminal and enter a code on the keypad.">
 <style>
-:root{color-scheme:dark;--bg:#070b1c;--ink:#d6e2ff;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
-html,body{height:100%;margin:0;overflow:hidden}body{display:flex;background:var(--bg);color:var(--ink);font:14px system-ui,sans-serif}
-main{flex:1;display:flex;flex-direction:column;min-width:0}#view{flex:1;min-height:0;overflow:hidden;touch-action:none;cursor:grab}#view canvas{display:block}
-#info{padding:10px;max-height:34%;overflow:auto;white-space:pre-wrap;border-top:2px solid #a11}
-button{font:inherit;margin:3px;padding:6px 11px;background:#111a3a;color:var(--ink);border:1px solid #45579a;border-radius:6px}
-aside{width:38%;display:flex;flex-direction:column;background:#020604;color:#5dff8a;font:12.5px/1.45 monospace}
-#out{flex:1;overflow:auto;margin:0;padding:10px;white-space:pre-wrap}#cmd{margin:8px;padding:8px;background:none;border:1px solid #164;color:inherit;font:inherit}
-@media(max-width:760px){body{flex-direction:column}main{flex:none;height:62%}aside{width:100%;flex:1;min-height:0}}
-#view{position:relative}#hud{position:absolute;inset:0;pointer-events:none;display:flex;align-items:center;justify-content:center;font:13px system-ui}#hud i{width:6px;height:6px;border-radius:9px;background:#fff}#hint{position:absolute;bottom:12%;background:#000b;padding:4px 10px;border-radius:5px}#hint:empty{display:none}
-#ws{background:#2b2b2b;color:#ddd;border:6px solid #000;border-top:0}#ws.full{position:fixed;inset:0;width:auto;z-index:9}
-#ws header{display:flex;justify-content:space-between;align-items:center;background:#0b0708;color:#fff;padding:6px 12px;margin:0 -6px;font:16px system-ui}#ws header button{background:none;border:0;font-size:17px;color:#fff}
-#term{flex:1;overflow-y:auto;overflow-x:hidden;padding:8px 4px}#motd{white-space:pre-wrap;overflow-wrap:anywhere}#motd em{color:#2bb8c4;font-style:normal}
-#out{flex:none;overflow:visible;padding:8px 0 0;margin:0;color:#ddd;overflow-wrap:anywhere}#term label{display:flex;gap:8px}#cmd{flex:1;min-width:0;margin:0;padding:0;border:0;outline:0;color:#fff}
-#bo{position:fixed;right:8px;bottom:8px}#bo[hidden]{display:none}
-#doc{position:fixed;inset:0;background:#0009;display:flex;align-items:center;justify-content:center;z-index:20;perspective:900px}#doc[hidden]{display:none}#paper{width:min(420px,92vw);background:#f4ecd8;color:#222;padding:18px;border-radius:4px;box-shadow:0 12px 40px #000}#page{white-space:pre-wrap;min-height:240px;padding:18px 0;font:15px/1.6 Georgia,serif;transform-origin:left}#page.turn{animation:turn .45s ease-out}@keyframes turn{from{transform:rotateY(-80deg);opacity:.2}}
-#gate{position:fixed;inset:0;background:#070b1cf5;display:flex;align-items:center;justify-content:center;z-index:50}
-#gate[hidden]{display:none}
-#gate form{width:min(380px,92vw);background:#0c1229;border:1px solid #45579a;border-top:3px solid #5dff8a;border-radius:8px;padding:24px;box-shadow:0 18px 50px #000}
-#gate h1{margin:0 0 6px;font-size:22px;color:#fff}#gate p{margin:0 0 14px;color:#9cb0df;font-size:13.5px;line-height:1.5}
-#gate input{width:100%;box-sizing:border-box;padding:10px;background:#020604;color:#5dff8a;border:1px solid #164;border-radius:6px;font:15px monospace;margin-bottom:10px}
-#gate button{width:100%;margin:0;padding:10px;background:#5dff8a;color:#041a0a;border:0;font-weight:700;cursor:pointer}
-#gate-err{color:#ff6b6b;font-size:13px;margin-top:8px;min-height:18px}
-#next-room{background:#125b31;border-color:#5dff8a;color:#d8ffe5;font-weight:700;cursor:pointer}
+:root{
+  color-scheme:dark;
+  --bg:#070b10;
+  --bg-panel:rgba(10,16,24,0.92);
+  --border:rgba(0,255,163,0.24);
+  --border-blue:rgba(56,189,248,0.35);
+  --neon-green:#00ffa3;
+  --neon-blue:#38bdf8;
+  --danger:#ff4d6d;
+  --warning:#fbbf24;
+  --ink:#e2e8f0;
+  --text-dim:#94a3b8;
+  box-sizing:border-box;
+  padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)
+}
+*{box-sizing:border-box}
+html,body{height:100%;width:100%;margin:0;overflow:hidden;background:var(--bg);color:var(--ink);font:14px "Segoe UI",system-ui,-apple-system,sans-serif}
+body{display:flex}
+main{position:relative;flex:1;display:flex;flex-direction:column;min-width:0;height:100%;overflow:hidden;background:#04070a}
+#view{position:relative;flex:1;min-height:0;overflow:hidden;touch-action:none;cursor:grab}
+#view canvas{display:block;width:100%;height:100%}
+
+/* Crosshair & contextual [E] prompt (Room 2 style) */
+#hud{position:absolute;inset:0;pointer-events:none;z-index:10}
+#hud i{
+  position:absolute;top:50%;left:50%;width:9px;height:9px;transform:translate(-50%,-50%);
+  border:1.5px solid rgba(0,255,163,0.85);border-radius:50%;
+  box-shadow:0 0 8px rgba(0,255,163,0.45);background:transparent
+}
+#hint-wrap{
+  position:absolute;bottom:14%;left:50%;transform:translateX(-50%);
+  display:flex;align-items:center;gap:10px;padding:7px 14px;
+  background:rgba(7,13,20,0.9);border:1px solid var(--neon-green);border-radius:6px;
+  font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
+  color:var(--neon-green);box-shadow:0 0 20px rgba(0,255,163,0.22);white-space:nowrap
+}
+#hint-wrap.empty{display:none}
+.prompt-key{
+  display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;
+  background:var(--neon-green);color:#04100b;font-weight:800;border-radius:4px;font-size:12px
+}
+
+/* Compact Glassmorphic Top HUD (Room 2 style) */
+#hud-top{
+  position:absolute;top:0;left:0;right:0;display:flex;flex-wrap:wrap;align-items:center;
+  justify-content:space-between;gap:6px 10px;padding:8px 12px;
+  background:linear-gradient(180deg,rgba(5,9,14,0.92),rgba(5,9,14,0.48));
+  border-bottom:1px solid rgba(0,255,163,0.16);z-index:20;font-size:12px
+}
+.hud-brand{display:flex;align-items:center;gap:8px;font-weight:700;letter-spacing:.06em;color:var(--neon-green);white-space:nowrap}
+.hud-dot{width:8px;height:8px;border-radius:50%;background:var(--neon-green);box-shadow:0 0 10px var(--neon-green)}
+.hud-chips,.hud-actions{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+.chip{
+  background:rgba(12,22,34,0.86);border:1px solid rgba(148,163,184,0.3);color:var(--ink);
+  padding:4px 8px;border-radius:4px;font-size:11px;cursor:pointer;margin:0;font-family:inherit
+}
+.chip:hover{border-color:var(--neon-blue)}
+.chip.solved{border-color:var(--neon-green);color:var(--neon-green);background:rgba(0,255,163,0.12)}
+.chip.unlocked{border-color:var(--neon-blue);color:var(--neon-blue)}
+.chip-timer{font-family:Consolas,ui-monospace,monospace;font-weight:700;color:var(--neon-blue);border-color:var(--border-blue);cursor:default}
+.chip-timer.danger{color:var(--danger);border-color:var(--danger)}
+.chip-timer.solved{color:var(--neon-green);border-color:var(--neon-green)}
+@keyframes penaltyFlash{0%,100%{background:rgba(239,68,68,0.1)}50%{background:rgba(239,68,68,0.55);transform:scale(1.08)}}
+.penalty-flash{animation:penaltyFlash .35s ease 2}
+
+.btn-hud{
+  background:rgba(15,25,38,0.9);border:1px solid var(--border-blue);color:var(--neon-blue);
+  padding:5px 10px;border-radius:4px;font-size:11px;cursor:pointer;margin:0;font-family:inherit
+}
+.btn-hud:hover{background:rgba(56,189,248,0.16)}
+.btn-hud-term{border-color:var(--neon-green);color:var(--neon-green);font-weight:600}
+.btn-hud-dim{border-color:rgba(148,163,184,0.3);color:var(--text-dim)}
+
+/* Glass Panels: Inspection Card & Clues Drawer (Room 2 style) */
+.glass-panel{
+  position:absolute;top:52px;left:12px;width:min(390px,calc(100% - 24px));
+  max-height:calc(100vh - 68px);overflow-y:auto;overflow-x:hidden;padding:15px;
+  background:var(--bg-panel);border:1px solid var(--border);border-radius:8px;
+  z-index:25;backdrop-filter:blur(10px);box-shadow:0 14px 40px rgba(0,0,0,0.68)
+}
+.glass-panel[hidden]{display:none}
+#clues-drawer{width:min(410px,calc(100% - 24px))}
+.panel-header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px}
+.panel-header h3{margin:2px 0 0;font-size:15px;color:#f8fafc}
+.badge{
+  display:inline-block;font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;
+  padding:2px 7px;border-radius:3px;background:rgba(0,255,163,0.14);color:var(--neon-green);
+  border:1px solid var(--border);margin-bottom:3px
+}
+.badge-blue{background:rgba(56,189,248,0.14);color:var(--neon-blue);border-color:var(--border-blue)}
+.badge-amber{background:rgba(251,191,36,0.14);color:var(--warning);border-color:rgba(251,191,36,0.35)}
+.btn-icon{
+  background:transparent;border:1px solid rgba(148,163,184,0.3);color:var(--ink);
+  width:26px;height:26px;padding:0;margin:0;border-radius:4px;cursor:pointer;font-size:13px
+}
+.btn-icon:hover{border-color:var(--neon-green);color:var(--neon-green)}
+.ev-body{
+  font-size:13px;line-height:1.58;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;
+  background:rgba(4,8,14,0.7);border:1px solid rgba(148,163,184,0.18);border-radius:6px;padding:11px
+}
+.ev-actions{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+.mono-dim{font-family:Consolas,ui-monospace,monospace;font-size:11px;color:var(--text-dim);margin:0 0 8px}
+
+/* Clues / Quick-Inspect Drawer */
+.section-label{
+  font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--text-dim);margin:12px 0 6px
+}
+.status-card{
+  border:1px solid rgba(148,163,184,0.2);background:rgba(6,11,18,0.78);
+  border-radius:6px;padding:10px;font-size:12.5px;line-height:1.5;color:#cbd5e1
+}
+.status-card b{color:var(--neon-green)}
+.flag-track{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:6px}
+.flag-item{
+  display:flex;justify-content:space-between;align-items:center;padding:6px 8px;
+  border:1px solid rgba(148,163,184,0.2);background:rgba(6,11,18,0.75);border-radius:5px;
+  font-size:11.5px;color:var(--text-dim)
+}
+.flag-item.solved{border-color:var(--neon-green);color:var(--neon-green);background:rgba(0,255,163,0.08)}
+.status-pill{font-size:9.5px;font-weight:700;padding:1px 5px;border-radius:3px;background:rgba(148,163,184,0.18);color:var(--text-dim)}
+.flag-item.solved .status-pill{background:rgba(0,255,163,0.18);color:var(--neon-green)}
+.clue-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.clue-btn{
+  text-align:left;padding:8px 9px;margin:0;background:rgba(15,25,38,0.92);
+  border:1px solid rgba(148,163,184,0.26);color:var(--ink);border-radius:5px;
+  cursor:pointer;font-size:11.5px;line-height:1.3;font-family:inherit;transition:border-color .15s,background .15s
+}
+.clue-btn:hover{border-color:var(--neon-green);background:rgba(0,255,163,0.08);color:#fff}
+.controls-note{
+  margin-top:10px;padding:8px 10px;font-size:11px;color:var(--text-dim);line-height:1.5;
+  background:rgba(56,189,248,0.07);border:1px solid rgba(56,189,248,0.2);border-radius:5px
+}
+.controls-note kbd{
+  background:rgba(15,25,38,0.95);border:1px solid rgba(148,163,184,0.35);border-radius:3px;
+  padding:0 4px;font:10.5px Consolas,monospace;color:var(--neon-blue)
+}
+
+/* Buttons */
+.btn-primary{
+  background:var(--neon-green);color:#03120c;border:0;font-weight:700;
+  padding:9px 14px;border-radius:5px;cursor:pointer;font-size:12.5px;font-family:inherit
+}
+.btn-primary:hover{filter:brightness(1.08)}
+.btn-secondary{
+  background:transparent;border:1px solid var(--border-blue);color:var(--neon-blue);
+  padding:7px 13px;border-radius:5px;cursor:pointer;font-size:12px;font-family:inherit
+}
+.btn-secondary:hover{background:rgba(56,189,248,0.12)}
+.btn-full{width:100%}
+#next-room{
+  width:100%;background:var(--neon-green);color:#03120c;border:0;border-radius:5px;
+  padding:9px 14px;font-weight:700;font-size:12.5px;cursor:pointer;font-family:inherit
+}
+#next-room:hover{filter:brightness(1.08)}
+
+/* Electronic Keypad & Safe Dial (Room 2 style) */
+.keypad-display{
+  font-family:Consolas,ui-monospace,monospace;font-size:20px;letter-spacing:.32em;text-align:center;
+  padding:9px 10px;background:#040910;border:1px solid var(--border-blue);border-radius:5px;
+  color:var(--neon-green);min-height:42px;word-break:break-word
+}
+.keypad-display.msg{font-size:12.5px;letter-spacing:.02em;line-height:1.45;font-family:"Segoe UI",system-ui,sans-serif}
+.keypad-display.err{color:#fecdd3;border-color:var(--danger);background:rgba(255,77,109,0.12)}
+.keypad-display.ok{color:var(--neon-green);border-color:var(--neon-green);background:rgba(0,255,163,0.1)}
+.keypad-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.keypad-btn{
+  padding:10px 0;margin:0;background:rgba(15,25,38,0.95);border:1px solid var(--border);
+  color:var(--ink);border-radius:5px;cursor:pointer;font-weight:700;font-size:14px;font-family:inherit
+}
+.keypad-btn:hover{border-color:var(--neon-green);color:var(--neon-green);background:rgba(0,255,163,0.08)}
+.keypad-btn.ok-key{background:rgba(0,255,163,0.14);color:var(--neon-green)}
+.keypad-btn.clr-key{color:#fda4af;border-color:rgba(255,77,109,0.35)}
+
+/* Toast notifications (Room 2 style) */
+#toast-container{
+  position:absolute;bottom:14px;right:12px;display:flex;flex-direction:column-reverse;gap:8px;
+  z-index:40;max-width:min(320px,calc(100% - 24px));pointer-events:none
+}
+.toast{
+  padding:9px 12px;background:rgba(8,15,24,0.95);border:1px solid rgba(148,163,184,0.18);
+  border-left:3px solid var(--neon-green);border-radius:5px;font-size:12px;line-height:1.4;
+  color:var(--ink);box-shadow:0 8px 24px rgba(0,0,0,0.6)
+}
+.toast.error{border-left-color:var(--danger);color:#fecdd3}
+.toast.info{border-left-color:var(--neon-blue)}
+
+/* Overlays: Passcode Gate, Document Reader, Bookshelf Archive (Room 2 style) */
+.overlay{
+  position:fixed;inset:0;background:rgba(3,6,11,0.86);backdrop-filter:blur(8px);
+  display:flex;align-items:center;justify-content:center;z-index:50;padding:16px
+}
+.overlay[hidden]{display:none}
+.overlay-card{
+  width:min(440px,100%);background:rgba(9,15,23,0.97);border:1px solid var(--border);
+  border-radius:10px;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,0.82)
+}
+.overlay-wide{width:min(720px,100%);max-height:86vh;display:flex;flex-direction:column}
+.overlay-card h1{font-size:22px;color:var(--neon-green);margin:6px 0 8px;letter-spacing:.04em}
+.overlay-sub{font-size:13px;color:var(--text-dim);line-height:1.55;margin:0 0 14px}
+
+#gate{z-index:60}
+#gate-form label{
+  display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.09em;
+  color:var(--text-dim);margin:0 0 5px
+}
+#gate-code{
+  width:100%;padding:10px 11px;background:#04080e;color:var(--neon-green);
+  border:1px solid rgba(148,163,184,0.35);border-radius:5px;font:14px Consolas,monospace;margin-bottom:12px
+}
+#gate-code:focus{outline:none;border-color:var(--neon-green);box-shadow:0 0 0 2px rgba(0,255,163,0.16)}
+#gate-err{color:#fecdd3;font-size:12px;margin-top:10px;min-height:16px}
+#gate-err:not(:empty){
+  padding:7px 10px;background:rgba(255,77,109,0.14);border:1px solid var(--danger);border-radius:5px
+}
+
+/* Multi-page Document Reader */
+#doc{z-index:45;perspective:900px}
+#paper{
+  width:min(480px,100%);background:#f4ecd8;color:#1f2937;padding:18px;border-radius:7px;
+  box-shadow:0 18px 48px rgba(0,0,0,0.75)
+}
+#paper .btn-icon{color:#374151;border-color:#9ca3af}
+#pn{font-size:13.5px;color:#111827}
+#page{
+  white-space:pre-wrap;min-height:220px;padding:16px 4px;font:15px/1.6 Georgia,serif;
+  transform-origin:left center;color:#1f2937
+}
+#page.turn{animation:turn .42s ease-out}
+@keyframes turn{from{transform:rotateY(-75deg);opacity:.2}}
+.doc-nav{display:flex;justify-content:space-between;gap:8px;margin-top:10px}
+.doc-nav .btn-secondary{color:#1f2937;border-color:#9ca3af}
+.doc-nav .btn-secondary:hover{background:rgba(0,0,0,0.06)}
+
+/* Bookshelf Archive Modal */
+#book-modal{z-index:45}
+.book-layout{display:grid;grid-template-columns:230px 1fr;gap:14px;margin-top:8px;min-height:0;overflow:hidden}
+.book-list{display:flex;flex-direction:column;gap:5px;max-height:54vh;overflow-y:auto;padding-right:4px}
+.book-btn{
+  text-align:left;padding:7px 10px;margin:0;background:rgba(15,25,38,0.92);
+  border:1px solid rgba(148,163,184,0.25);color:var(--ink);border-radius:4px;
+  cursor:pointer;font-size:12px;font-family:inherit
+}
+.book-btn:hover,.book-btn.active{border-color:var(--neon-green);color:var(--neon-green);background:rgba(0,255,163,0.08)}
+.book-detail{
+  padding:15px;background:rgba(5,10,16,0.88);border:1px solid var(--border);border-radius:6px;
+  white-space:pre-wrap;font-size:13.5px;line-height:1.6;color:var(--ink);max-height:54vh;overflow-y:auto
+}
+
+/* Room 1 Webshell (preserved exactly) */
+aside#ws{
+  width:38%;min-width:280px;display:flex;flex-direction:column;
+  background:#2b2b2b;color:#ddd;border:6px solid #000;border-top:0;
+  font:12.5px/1.45 monospace;flex-shrink:0;z-index:30
+}
+#ws.full{position:fixed;inset:0;width:auto!important;z-index:80}
+#ws header{
+  display:flex;justify-content:space-between;align-items:center;background:#0b0708;
+  color:#fff;padding:6px 12px;margin:0 -6px;font:16px system-ui,sans-serif
+}
+#ws header button{background:none;border:0;font-size:17px;color:#fff;margin:0 3px;padding:4px 8px;cursor:pointer}
+#term{flex:1;overflow-y:auto;overflow-x:hidden;padding:8px 4px}
+#motd{white-space:pre-wrap;overflow-wrap:anywhere}#motd em{color:#2bb8c4;font-style:normal}
+#out{flex:none;overflow:visible;padding:8px 0 0;margin:0;color:#ddd;white-space:pre-wrap;overflow-wrap:anywhere}
+#term label{display:flex;gap:8px;color:#5dff8a;align-items:baseline}
+#cmd{flex:1;min-width:0;margin:0;padding:0;border:0;outline:0;background:none;color:#fff;font:inherit}
+#bo{
+  position:fixed;right:8px;bottom:8px;font:13px "Segoe UI",system-ui,sans-serif;
+  padding:7px 12px;background:rgba(10,16,24,0.94);color:var(--neon-green);
+  border:1px solid var(--neon-green);border-radius:6px;cursor:pointer;z-index:45
+}
+#bo[hidden]{display:none}
+
+@media(max-width:1400px){
+  .glass-panel{top:96px;max-height:calc(100vh - 110px)}
+}
+@media(max-width:760px){
+  body{flex-direction:column}
+  main{flex:none;height:60%}
+  aside#ws{width:100%!important;flex:1;min-height:0}
+  .book-layout{grid-template-columns:1fr}
+  .book-list{max-height:24vh}
+  .clue-grid{grid-template-columns:1fr}
+}
 </style></head><body>
-<div id="gate"><form id="gate-form"><h1>Midnight Lockdown</h1><p>Enter the start passcode to unlock the 3-room cybersecurity escape lab.<br>Room 1 of 3 · Reception (25:00).</p><input id="gate-code" type="password" placeholder="Passcode" autocomplete="off" required><button type="submit">Start Game</button><div id="gate-err"></div></form></div>
-<main><div id="view"><div id="hud"><i></i><span id="hint"></span></div></div><div><button id="snd">🔊 Sound</button> Time <b id="time">25:00</b></div><div id="info">02:14 A.M.
-“Intrusion detected. One visitor entered and never left. Identify the badge and unlock the office.”
-Find 4 flags (submit &lt;flag&gt;), then the master key.
-Click the room to take control. WASD move, mouse look, E interact, Shift sprint, Space jump, Esc release.</div></main>
+<div id="gate" class="overlay"><div class="overlay-card"><div class="badge">MODULE 1 // SECURITY GATE</div><h1>Midnight Lockdown</h1><p class="overlay-sub">Enter the event start passcode to unlock the 3-room cybersecurity escape lab.<br>Room 1 of 3 · Reception (25:00).</p><form id="gate-form"><label for="gate-code">Event Passcode</label><input id="gate-code" type="password" placeholder="Enter passcode" autocomplete="off" required><button type="submit" class="btn-primary btn-full">Start Game</button><div id="gate-err"></div></form></div></div>
+<main>
+  <div id="view"><div id="hud"><i></i><div id="hint-wrap" class="empty"><span class="prompt-key">E</span><span id="hint"></span></div></div></div>
+  <header id="hud-top">
+    <div class="hud-brand"><span class="hud-dot"></span><span>ROOM 1 // MIDNIGHT LOCKDOWN</span></div>
+    <div class="hud-chips">
+      <span id="time" class="chip chip-timer" title="Countdown Timer">25:00</span>
+      <button class="chip" id="chip-f1" title="Open Clues &amp; Status">F1 <span id="chip-f1-s">○</span></button>
+      <button class="chip" id="chip-f2" title="Open Clues &amp; Status">F2 <span id="chip-f2-s">○</span></button>
+      <button class="chip" id="chip-f3" title="Open Clues &amp; Status">F3 <span id="chip-f3-s">○</span></button>
+      <button class="chip" id="chip-f4" title="Open Clues &amp; Status">F4 <span id="chip-f4-s">○</span></button>
+      <button class="chip" id="chip-exit" title="Office Exit Door (Room 2)">EXIT <span id="chip-exit-s">🔒</span></button>
+    </div>
+    <div class="hud-actions">
+      <button id="snd" class="btn-hud" title="Toggle Ambient Sound">🔇</button>
+      <button id="btn-ws" class="btn-hud btn-hud-term" title="Toggle Webshell">Webshell</button>
+      <button id="btn-clues" class="btn-hud" title="Open Clues &amp; Quick Inspect">Clues</button>
+    </div>
+  </header>
+  <div id="toast-container"></div>
+  <aside id="info-card" class="glass-panel" hidden>
+    <div class="panel-header">
+      <div>
+        <div id="ev-cat" class="badge">EVIDENCE</div>
+        <h3 id="ev-title">Reception</h3>
+      </div>
+      <button id="btn-close-info" class="btn-icon" aria-label="Close">✕</button>
+    </div>
+    <div id="info" class="ev-body"></div>
+    <div id="ev-actions" class="ev-actions"></div>
+  </aside>
+  <aside id="clues-drawer" class="glass-panel" hidden>
+    <div class="panel-header">
+      <div>
+        <div class="badge badge-blue">ROOM 1 // BRIEFING &amp; CLUES</div>
+        <h3>Investigation Panel</h3>
+      </div>
+      <button id="btn-close-clues" class="btn-icon" aria-label="Close">✕</button>
+    </div>
+    <div class="status-card">
+      <b>02:14 A.M.</b> — “Intrusion detected. One visitor entered and never left. Identify the badge and unlock the office.”<br>
+      Find 4 flags (<code>submit &lt;flag&gt;</code>), then claim the master key (<code>unlock &lt;master&gt;</code>).
+    </div>
+    <div class="section-label">Flag Progress</div>
+    <div class="flag-track">
+      <div class="flag-item" id="fl-0"><span>FLAG 1 · Badge</span><span class="status-pill">LOCKED</span></div>
+      <div class="flag-item" id="fl-1"><span>FLAG 2 · Cabinet</span><span class="status-pill">LOCKED</span></div>
+      <div class="flag-item" id="fl-2"><span>FLAG 3 · Hidden</span><span class="status-pill">LOCKED</span></div>
+      <div class="flag-item" id="fl-3"><span>FLAG 4 · Safe</span><span class="status-pill">LOCKED</span></div>
+    </div>
+    <div id="drawer-next-wrap" style="margin-top:10px" hidden></div>
+    <div class="section-label">Quick Inspect</div>
+    <div id="clue-grid" class="clue-grid"></div>
+    <div class="controls-note">
+      Click the room to look · <kbd>WASD</kbd> move · <kbd>Shift</kbd> sprint · <kbd>Space</kbd> jump · <kbd>E</kbd> interact · <kbd>Esc</kbd> release cursor
+    </div>
+  </aside>
+</main>
 <aside id="ws"><header><b>Webshell</b><span><button id="bh" title="Help">?</button><button id="br" title="Restart shell">⟳</button><button id="bf" title="Expand">↗</button><button id="bx" title="Close">✕</button></span></header>
 <div id="term"><div id="motd">===================================================
 Welcome to the <b>Helix Secure</b> webshell!
@@ -47,7 +361,8 @@ Welcome to the <b>Helix Secure</b> webshell!
 🚩  Find 4 flags, run <em>submit</em>, then claim the master key.
 ===================================================</div><pre id="out"></pre><label><span>reception@webshell:~$</span><input id="cmd" aria-label="terminal command" autocomplete="off" autocapitalize="off" spellcheck="false"></label></div></aside>
 <button id="bo" hidden>Open webshell</button>
-<div id="doc" hidden><div id="paper"><b id="pn"></b><div id="page"></div><button id="prev">◀ Previous</button><button id="next">Next ▶</button><button id="shut">Close</button></div></div>
+<div id="doc" class="overlay" hidden><div id="paper"><div class="panel-header"><b id="pn"></b><button id="shut" class="btn-icon" aria-label="Close">✕</button></div><div id="page"></div><div class="doc-nav"><button id="prev" class="btn-secondary">◀ Previous</button><button id="next" class="btn-secondary">Next ▶</button></div></div></div>
+<div id="book-modal" class="overlay" hidden><div class="overlay-card overlay-wide"><div class="panel-header"><div><div class="badge badge-blue">LIBRARY ARCHIVE</div><h3>Reception Bookshelf (42 Volumes)</h3></div><button id="book-close" class="btn-icon" aria-label="Close">✕</button></div><div class="book-layout"><div id="book-list" class="book-list"></div><div id="book-detail" class="book-detail">Select a volume from the shelf to inspect it.</div></div></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 const PASS_HASH="64901530b7dc1320a527469f43811e4b11b10fd82ff70a0fd1a43af69b341f17";
@@ -56,18 +371,22 @@ const print=s=>{$("out").textContent+=s.replace(/\n?$/,"\n");$("term").scrollTop
 const FH=["a07cced6856230f4fecdfa2014d279e50d1758a5c245434613a2d181f997386d", "f678cc65fde87bee590b11716c1fd7d45950800a53a9ed7a9881243c04257a56", "2877fc8d5af233dcd93cf9044d64c28f33774a8fdf8f9548d747f3964aefb396", "7021d27a5fa4b418c62d04267ef41f92af5ef2e0c74a05579ec2cbb31b92c806"],MH="e3472ce264c97a77547e6f25c2093758a56591b2b8c09ad36a9140b8e5e74f9e",LOCK=[148, 101, 232, 34, 108, 179, 73, 223, 15, 132, 87, 221, 224, 222, 45, 92, 194, 124, 2, 145, 235, 246, 230, 93, 200, 148, 242, 176, 164, 66, 95, 148, 196, 71, 181, 26],got=[];
 const sha=async s=>new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s)));
 const hx=async s=>[...await sha(s)].map(x=>x.toString(16).padStart(2,"0")).join(""),dx=(a,k)=>String.fromCharCode(...a.map(c=>c^k));
-function unlockGame(){$("gate").hidden=true;started=true;end=Date.now()+15e5;sessionStorage.setItem("ctf_passcode_ok","1")}
+function toast(msg,type="info"){const c=$("toast-container");while(c.children.length>=2)c.firstElementChild.remove();const el=document.createElement("div");el.className="toast "+type;el.textContent=msg;c.append(el);setTimeout(()=>el.remove(),4200)}
+function flashPenalty(){const el=$("time");el.classList.remove("penalty-flash");void el.offsetWidth;el.classList.add("penalty-flash")}
+function syncHud(){for(let j=0;j<4;j++){const ok=!!got[j],c=$("chip-f"+(j+1)),cs=$("chip-f"+(j+1)+"-s"),fl=$("fl-"+j);if(cs)cs.textContent=ok?"✓":"○";if(c)c.classList.toggle("solved",ok);if(fl){fl.classList.toggle("solved",ok);const p=fl.querySelector(".status-pill");if(p)p.textContent=ok?"SOLVED":"LOCKED"}}const ex=$("chip-exit"),es=$("chip-exit-s"),tm=$("time");if(won){if(es)es.textContent="OPEN";if(ex)ex.classList.add("solved");if(tm){tm.textContent="CLEARED";tm.classList.add("solved")}}}
+function unlockGame(){$("gate").hidden=true;started=true;end=Date.now()+15e5;sessionStorage.setItem("ctf_passcode_ok","1");toast("02:14 A.M. — Find 4 flags, then claim the master key. Press E or click Clues to inspect.","info")}
 if(sessionStorage.getItem("ctf_passcode_ok")==="1")unlockGame();
 else $("gate-code").focus();
 $("gate-form").onsubmit=async e=>{e.preventDefault();const v=$("gate-code").value.trim();if(await hx(v)===PASS_HASH){unlockGame();$("gate-err").textContent=""}else{$("gate-err").textContent="Invalid passcode.";$("gate-code").select()}};
-function showNextRoomBtn(){if($("next-room"))return;const b=document.createElement("button");b.id="next-room";b.textContent="Enter Room 2: Hacker's Secret Office →";b.onclick=()=>location.href="./room2/";$("info").prepend(b,document.createElement("br"))}
-async function submit(f){const i=FH.indexOf(await hx(f));if(i<0){end-=6e4;return"REJECTED. -1 minute."}got[i]=f;if(i===1)Object.assign(FS,{"/var/tmp/.sys/c01": "ExkOE3gzLJgyK3AbLJEiq183AGt1sD==\n", "/var/tmp/.sys/c02": "ExkOE3gzLJgyK3AbLJEiq182ZGR2sD==\n", "/var/tmp/.sys/c03": "ExkOE3gzLJgyK3AbLJEiq180Zmp2sD==\n", "/var/tmp/.sys/c04": "ExkOE3gzLJgyK3AbLJEiq18lZwL5sD==\n", "/var/tmp/.sys/c05": "ExkOE3gzLJgyK3AbLJEiq18mZQD5sD==\n", "/var/tmp/.sys/c06": "ExkOE3gzLJgyK3AbLJEiq18jZGN1sD==\n", "/var/tmp/.sys/c07": "ExkOE3gzLJgyK3AbLJEiq181AGDmsD==\n", "/var/tmp/.sys/c08": "ExkOE3gzLJgyK3AbLJEiq184ZwZ3sD==\n", "/var/tmp/.sys/c09": "ExkOE3gzLJgyK3AbLJEiq183AGx3sD==\n", "/var/tmp/.sys/c10": "ExkOE3gzLJgyK3AbLJEiq185BGN3sD==\n", "/var/tmp/.sys/c11": "ExkOE3gzLJgyK3AbLJEiq18kZmV0sD==\n", "/var/tmp/.sys/c12": "ExkOE3gzLJgyK3AbLJEiq181AQplsD==\n", "/var/tmp/.sys/c13": "ExkOE3gzLJgyK3AbLJEiq185ZQtksD==\n", "/var/tmp/.sys/c14": "ExkOE3gzLJgyK3AbLJEiq18jAwpjsD==\n", "/var/tmp/.sys/c15": "ExkOE3gzLJgyK3AbLJEiq182ZwN5sD==\n", "/var/tmp/.sys/c16": "ExkOE3gzLJgyK3AbLJEiq18lAmp1sD==\n", "/var/tmp/.sys/c17": "ExkOE3gzLJgyK3AbLJEiq183AQN1sD==\n", "/var/tmp/.sys/c18": "ExkOE3gzLJgyK3AbLJEiq182BGVmsD==\n", "/var/tmp/.sys/c19": "ExkOE3gzLJgyK3AbLJEiq18lAGp0sD==\n", "/var/tmp/.sys/c20": "ExkOE3gzLJgyK3AbLJEiq18lAmH5sD==\n", "/var/tmp/.sys/c21": "ExkOE3gzLJgyK3AbLJEiq18mBQx5sD==\n", "/var/tmp/.sys/c22": "ExkOE3gzLJgyK3AbLJEiq18jBQDksD==\n", "/var/tmp/.sys/c23": "ExkOE3gzLJgyK3AbLJEiq18kBQR3sD==\n", "/var/tmp/.sys/c24": "ExkOE3gzLJgyK3AbLJEiq18lZGL5sD==\n", "/var/tmp/.sys/c25": "ExkOE3gzLJgyK3AbLJEiq184Zwx0sD==\n", "/var/tmp/.sys/c26": "ExkOE3gzLJgyK3AbLJEiq185AwpmsD==\n", "/var/tmp/.sys/c27": "ExkOE3gbnJExMJ5snJ5spTkunJ5sp2yanUE9\n", "/var/tmp/.sys/c28": "ExkOE3gzLJgyK3AbLJEiq182Zwt1sD==\n", "/var/tmp/.sys/c29": "ExkOE3gzLJgyK3AbLJEiq18kAwL1sD==\n", "/var/tmp/.sys/c30": "ExkOE3gzLJgyK3AbLJEiq180AmpjsD==\n", "/var/tmp/.sys/c31": "ExkOE3gzLJgyK3AbLJEiq18mZmH4sD==\n", "/var/tmp/.sys/c32": "ExkOE3gzLJgyK3AbLJEiq18mAwp0sD==\n", "/var/tmp/.sys/c33": "ExkOE3gzLJgyK3AbLJEiq182BGRjsD==\n", "/var/tmp/.sys/c34": "ExkOE3gzLJgyK3AbLJEiq18kAQZ3sD==\n", "/var/tmp/.sys/c35": "ExkOE3gzLJgyK3AbLJEiq180ZmpjsD==\n", "/var/tmp/.sys/c36": "ExkOE3gzLJgyK3AbLJEiq18mAQZ4sD==\n", "/var/tmp/.sys/c37": "ExkOE3gzLJgyK3AbLJEiq182AQx2sD==\n", "/var/tmp/.sys/c38": "ExkOE3gzLJgyK3AbLJEiq180AwN2sD==\n", "/var/tmp/.sys/c39": "ExkOE3gzLJgyK3AbLJEiq181AGx3sD==\n", "/var/tmp/.sys/c40": "ExkOE3gzLJgyK3AbLJEiq18jAmN3sD==\n"});const n=got.filter(Boolean).length;
+function makeNextBtn(){const b=document.createElement("button");b.id="next-room";b.textContent="Enter Room 2: Hacker's Secret Office →";b.onclick=()=>location.href="./room2/";return b}
+function showNextRoomBtn(){const wrap=$("drawer-next-wrap");if(wrap){wrap.hidden=false;if(!wrap.querySelector("button"))wrap.append(makeNextBtn())}const act=$("ev-actions");if(act&&!act.querySelector("#next-room"))act.append(makeNextBtn());syncHud()}
+async function submit(f){const i=FH.indexOf(await hx(f));if(i<0){end-=6e4;flashPenalty();toast("Flag rejected. -1 minute penalty.","error");return"REJECTED. -1 minute."}got[i]=f;if(i===1)Object.assign(FS,{"/var/tmp/.sys/c01": "ExkOE3gzLJgyK3AbLJEiq183AGt1sD==\n", "/var/tmp/.sys/c02": "ExkOE3gzLJgyK3AbLJEiq182ZGR2sD==\n", "/var/tmp/.sys/c03": "ExkOE3gzLJgyK3AbLJEiq180Zmp2sD==\n", "/var/tmp/.sys/c04": "ExkOE3gzLJgyK3AbLJEiq18lZwL5sD==\n", "/var/tmp/.sys/c05": "ExkOE3gzLJgyK3AbLJEiq18mZQD5sD==\n", "/var/tmp/.sys/c06": "ExkOE3gzLJgyK3AbLJEiq18jZGN1sD==\n", "/var/tmp/.sys/c07": "ExkOE3gzLJgyK3AbLJEiq181AGDmsD==\n", "/var/tmp/.sys/c08": "ExkOE3gzLJgyK3AbLJEiq184ZwZ3sD==\n", "/var/tmp/.sys/c09": "ExkOE3gzLJgyK3AbLJEiq183AGx3sD==\n", "/var/tmp/.sys/c10": "ExkOE3gzLJgyK3AbLJEiq185BGN3sD==\n", "/var/tmp/.sys/c11": "ExkOE3gzLJgyK3AbLJEiq18kZmV0sD==\n", "/var/tmp/.sys/c12": "ExkOE3gzLJgyK3AbLJEiq181AQplsD==\n", "/var/tmp/.sys/c13": "ExkOE3gzLJgyK3AbLJEiq185ZQtksD==\n", "/var/tmp/.sys/c14": "ExkOE3gzLJgyK3AbLJEiq18jAwpjsD==\n", "/var/tmp/.sys/c15": "ExkOE3gzLJgyK3AbLJEiq182ZwN5sD==\n", "/var/tmp/.sys/c16": "ExkOE3gzLJgyK3AbLJEiq18lAmp1sD==\n", "/var/tmp/.sys/c17": "ExkOE3gzLJgyK3AbLJEiq183AQN1sD==\n", "/var/tmp/.sys/c18": "ExkOE3gzLJgyK3AbLJEiq182BGVmsD==\n", "/var/tmp/.sys/c19": "ExkOE3gzLJgyK3AbLJEiq18lAGp0sD==\n", "/var/tmp/.sys/c20": "ExkOE3gzLJgyK3AbLJEiq18lAmH5sD==\n", "/var/tmp/.sys/c21": "ExkOE3gzLJgyK3AbLJEiq18mBQx5sD==\n", "/var/tmp/.sys/c22": "ExkOE3gzLJgyK3AbLJEiq18jBQDksD==\n", "/var/tmp/.sys/c23": "ExkOE3gzLJgyK3AbLJEiq18kBQR3sD==\n", "/var/tmp/.sys/c24": "ExkOE3gzLJgyK3AbLJEiq18lZGL5sD==\n", "/var/tmp/.sys/c25": "ExkOE3gzLJgyK3AbLJEiq184Zwx0sD==\n", "/var/tmp/.sys/c26": "ExkOE3gzLJgyK3AbLJEiq185AwpmsD==\n", "/var/tmp/.sys/c27": "ExkOE3gbnJExMJ5snJ5spTkunJ5sp2yanUE9\n", "/var/tmp/.sys/c28": "ExkOE3gzLJgyK3AbLJEiq182Zwt1sD==\n", "/var/tmp/.sys/c29": "ExkOE3gzLJgyK3AbLJEiq18kAwL1sD==\n", "/var/tmp/.sys/c30": "ExkOE3gzLJgyK3AbLJEiq180AmpjsD==\n", "/var/tmp/.sys/c31": "ExkOE3gzLJgyK3AbLJEiq18mZmH4sD==\n", "/var/tmp/.sys/c32": "ExkOE3gzLJgyK3AbLJEiq18mAwp0sD==\n", "/var/tmp/.sys/c33": "ExkOE3gzLJgyK3AbLJEiq182BGRjsD==\n", "/var/tmp/.sys/c34": "ExkOE3gzLJgyK3AbLJEiq18kAQZ3sD==\n", "/var/tmp/.sys/c35": "ExkOE3gzLJgyK3AbLJEiq180ZmpjsD==\n", "/var/tmp/.sys/c36": "ExkOE3gzLJgyK3AbLJEiq18mAQZ4sD==\n", "/var/tmp/.sys/c37": "ExkOE3gzLJgyK3AbLJEiq182AQx2sD==\n", "/var/tmp/.sys/c38": "ExkOE3gzLJgyK3AbLJEiq180AwN2sD==\n", "/var/tmp/.sys/c39": "ExkOE3gzLJgyK3AbLJEiq181AGx3sD==\n", "/var/tmp/.sys/c40": "ExkOE3gzLJgyK3AbLJEiq18jAmN3sD==\n"});const n=got.filter(Boolean).length;syncHud();toast(n<4?"Flag "+(i+1)+" accepted ("+n+"/4).":"All 4 flags verified! Check the webshell for the encrypted master key.","ok");
  if(n<4)return"Flag "+(i+1)+" accepted ("+n+"/4).";const k=await sha(got.join(""));return"4/4. Encrypted master released:\n"+String.fromCharCode(...LOCK.map((c,j)=>c^k[j%32]))+"\nPeel it, then: unlock <master>"}
 async function master(m){if(won)return"Door already open.";if(Date.now()>end)return"LOCKDOWN. Reload to retry.";
- if(await hx(m)!==MH){end-=12e4;return"ACCESS DENIED. -2 minutes."}won=true;sessionStorage.setItem("ctf_r1_key",m);sessionStorage.setItem("ctf_r1_done","1");showNextRoomBtn();return"MASTER KEY ACCEPTED. The office door opens. ROOM 1 CLEARED.\nSave this key for Room 3: "+m+"\nClick 'Enter Room 2' below or click the open Office door."}
+ if(await hx(m)!==MH){end-=12e4;flashPenalty();toast("Access denied. -2 minutes penalty.","error");return"ACCESS DENIED. -2 minutes."}won=true;sessionStorage.setItem("ctf_r1_key",m);sessionStorage.setItem("ctf_r1_done","1");showCard("Room 1 Cleared","ACCESS GRANTED","MASTER KEY ACCEPTED. The office door opens.\n\nSave this key for Room 3:\n"+m+"\n\nClick the button below or walk up and click the open Office door.");showNextRoomBtn();toast("Room 1 cleared! Enter Room 2 when ready.","ok");return"MASTER KEY ACCEPTED. The office door opens. ROOM 1 CLEARED.\nSave this key for Room 3: "+m+"\nClick 'Enter Room 2' or click the open Office door."}
 async function pad(n,v){
- if(n==="Door keypad")return v==="714"?"Badge confirmed. FLAG 1: "+dx([65, 75, 70, 64, 124, 101, 102, 99, 96, 98, 88, 48, 54, 51, 88, 105, 98, 113, 98, 117, 88, 107, 98, 97, 115, 122],7):(end-=12e4,"DENIED. -2 minutes.");
- if(!got[2])return"The dial is frozen. Something else must be proven first.";return v==="928"?"The safe clicks. Inside, a card. FLAG 4: "+dx([79, 69, 72, 78, 114, 106, 101, 102, 106, 98, 86, 122, 125, 102, 121, 121, 108, 109, 86, 122, 108, 106, 123, 108, 125, 122, 116],9):(end-=12e4,"The dial resets. -2 minutes.")}
+ if(n==="Door keypad")return v==="714"?"Badge confirmed. FLAG 1: "+dx([65, 75, 70, 64, 124, 101, 102, 99, 96, 98, 88, 48, 54, 51, 88, 105, 98, 113, 98, 117, 88, 107, 98, 97, 115, 122],7):(end-=12e4,flashPenalty(),toast("Denied. -2 minutes penalty.","error"),"DENIED. -2 minutes.");
+ if(!got[2])return"The dial is frozen. Something else must be proven first.";return v==="928"?"The safe clicks. Inside, a card. FLAG 4: "+dx([79, 69, 72, 78, 114, 106, 101, 102, 106, 98, 86, 122, 125, 102, 121, 121, 108, 109, 86, 122, 108, 106, 123, 108, 125, 122, 116],9):(end-=12e4,flashPenalty(),toast("Dial reset. -2 minutes penalty.","error"),"The dial resets. -2 minutes.")}
 const file=f=>{const p=f[0]==="/"?f:"/home/reception/"+f;if(!(p in FS))throw Error(f+": no such file");return FS[p]};
 async function run(c,a,x){
  const files=a.filter(s=>s==="-"||s[0]!=="-"),inp=()=>files.length?files.map(f=>f==="-"?x:file(f)).join(""):x??"",L=()=>inp().replace(/\n$/,"").split("\n"),J=l=>l.join("\n")+"\n";
@@ -94,15 +413,22 @@ $("cmd").onkeydown=e=>{const i=e.target;if(e.key==="Enter"&&i.value.trim()){sh(i
 $("term").onclick=()=>{if(!String(getSelection()))$("cmd").focus()};
 $("bh").onclick=()=>sh("help");$("br").onclick=()=>{$("out").textContent="";$("motd").hidden=false};$("bf").onclick=()=>$("ws").classList.toggle("full");
 $("bx").onclick=()=>{$("ws").hidden=true;$("ws").style.display="none";$("bo").hidden=false};$("bo").onclick=()=>{$("ws").hidden=false;$("ws").style.display="";$("bo").hidden=true};
-setInterval(()=>{if(!started||won)return;const s=Math.max(0,Math.ceil((end-Date.now())/1000));$("time").textContent=Math.floor(s/60)+":"+String(s%60).padStart(2,"0")},500);
+$("btn-ws").onclick=()=>($("ws").hidden?$("bo"):$("bx")).onclick();
+const toggleClues=force=>{const d=$("clues-drawer"),open=force!==undefined?force:d.hidden;if(open){$("info-card").hidden=true;document.exitPointerLock&&document.exitPointerLock()}d.hidden=!open};
+$("btn-clues").onclick=()=>toggleClues();
+$("btn-close-clues").onclick=()=>toggleClues(false);
+$("btn-close-info").onclick=()=>$("info-card").hidden=true;
+["chip-f1","chip-f2","chip-f3","chip-f4"].forEach(id=>$(id).onclick=()=>toggleClues(true));
+$("chip-exit").onclick=()=>won?location.href="./room2/":toggleClues(true);
+setInterval(()=>{if(!started||won)return;const s=Math.max(0,Math.ceil((end-Date.now())/1000)),el=$("time");el.textContent=Math.floor(s/60)+":"+String(s%60).padStart(2,"0");el.classList.toggle("danger",s<=180)},500);
 const TXT={"Reception computer": "Still logged in. Scrawled on the bezel: \u201creadme first. Some files are shy.\u201d", "Visitor logbook": "Coffee-stained page:\n01:40 R. Iyer, badge 221, out\n01:58 \u201cCourier\u201d, badge 305, OUT 02:01 (signature matches)\n01:50 M. Das, badge ___, no sign-out\nMargin note: \u201cThe courier was never a courier.\u201d (different ink)", "ID badge rack": "Twelve hooks, brass numbers rubbed dull. One empty hook still swings. Under it someone wrote 417\u2026 or is it 714 upside down?", "Sticky note": "\u201cDon\u2019t trust one list. Compare two, then ask who handed their plastic back.\u201d On the back: PIN 4471 (crossed out twice).", "Desk drawer": "A torn roster: M. DAS, contractor, started today. Pencil shavings and a smell of solder.", "Wall clock": "Stopped at 2:14. The second hand is bent. Someone wanted you to remember this moment.", "CCTV monitor": "CAM-02, 02:13: a hooded figure walks IN. The timestamp jumps from 02:13 to 02:13.\nA frozen overlay reads: TRUE FILE 5258117dd54b4fd267b2566f7acb6d1fe0b2db667cabddd328a559156ef27f46", "Door keypad": "Three digits. Keys 1, 4 and 7 feel warm. So does 9.", "Office safe": "Three-number dial. Scratched above it: \u201cwhen time died, plus the one who never left\u201d.", "Lost-and-found bag": "A child\u2019s glove, one earbud and visitor badge 118, found 01:30. Its owner left without scanning.", "Reception desk": "Carved underneath: \u201cLEFT is RIGHT after midnight.\u201d", "Office chair": "The seat is still warm. Who sat here at 2:14?", "Visitor sofa": "Cushion stitching runs: long, short, short. Morse? Or a bored tailor.", "Coffee table": "Three cup rings overlap like a Venn diagram. One is still wet.", "Magazines": "Page 42 has letters circled: T-R-A-P.", "Filing cabinet": "Drawer labels read A\u2013F, G\u2013M, and \u201cNOT N\u201d.", "Coat rack": "A raincoat, bone dry, although it has rained all night.", "Umbrella stand": "Two umbrellas. Three puddles.", "Brochure stand": "\u201cHelix Secure: nothing gets in.\u201d Someone added \u201c\u2026or out\u201d.", "Desk phone": "Last number dialled: 000-714-000. Or was it received?", "Keyboard": "The W, A, S and D keys are suspiciously clean.", "Mouse": "Its sensor is taped over with a tiny \u201cX\u201d.", "Printer": "Queue: confession.pdf, 0 pages, printed 3 times. A jammed corner shows: FLAG{fake_exit_log}", "Paper tray": "Every sheet is blank except the watermark: \u201cDO NOT READ\u201d.", "Pen holder": "One pen writes only in invisible ink. Probably.", "Stapler": "Loaded with exactly seven staples.", "Coffee mug": "\u201cWorld\u2019s Okayest Hacker\u201d. Lipstick on the left, grease on the right.", "Charging station": "One phone is charging. It has no SIM and 305 unread alerts.", "Wi-Fi router": "The LEDs blink in threes. SSID: FBI_Van_2.", "Company logo sign": "The S in SECURE hangs slightly upside down.", "Calendar": "The 29th is circled. So is the 31st, harder.", "Notice board": "\u201cBadge 118 owes everyone cake.\u201d", "Evacuation map": "The YOU ARE HERE dot has been moved into the server room.", "Framed certificate": "Certified secure until yesterday.", "Security camera": "It turns to follow you. It has no cable.", "Ceiling light": "Dead. Something small rattles inside the tube.", "Smoke detector": "Chirps twice, then once, then twice.", "Air conditioner": "A whisper of cold air carries a smell of burnt plastic.", "Light switch panel": "Both switches are labelled OFF.", "Intercom speaker": "Static, then a voice: \u201cIt\u2019s the courier.\u201d It sounds recorded.", "Office door": "Fresh scratches around the handle, on the inside.", "Water dispenser": "The bottle gurgles although nobody touched it.", "Potted plant": "The soil was dug recently. You find only a plastic pebble.", "Dustbin": "A shredded badge. The pieces show a 3, a 0 and a 5. One scrap reads: FLAG{fake_badge_305}", "Fire extinguisher": "Inspection tag signed by \u201cM. Mouse\u201d, dated tomorrow.", "Parcel box": "Addressed to SP3CTRE. Return address: this desk.", "Wet floor sign": "The floor is dry. So what was mopped up?", "First aid kit": "One bandage missing, the wrapper marked 7:14.", "Computer tower": "A side sticker: \u201cpassword on the other sticker\u201d. There is no other sticker.", "Bookshelf": "One book is upside down: \u201cThe Art of Misdirection\u201d.", "Vending machine": "Slot B7 is empty. B14 does not exist.", "Waiting bench": "Scratched: \u201che sat here before he left\u201d. Did he leave?", "Desk lamp": "The bulb is warm, the switch is off.", "Water bottle": "Label handwritten: \u201cnot water\u201d.", "Headset": "Faint looping audio: \u201ctwo\u2026 one\u2026 four\u2026\u201d then laughter.", "Security wall screen": "10.0.0.66 pings back. It is this screen.", "Wanted poster": "The photo area is a mirror. Taped beneath: FLAG{fake_clock}", "Stacked boxes": "Marked FRAGILE, KEYS, and \u201cnot those keys\u201d.", "Recycle bins": "Blue says PAPER, green says TRUTH.", "Rack 1": "Core switch. Label: \u201cMaster key = MAC address.\u201d The label peels to show a supermarket barcode.", "Rack 2": "Firewall unit. LCD: ALLOW 10.0.0.66 \u2026 then DENY ALL. It last synced in 2019.", "Rack 3": "Patch panel. Port 3-0-5 is circled in red. The cable goes nowhere.", "Rack 4": "Backup drive. Sticker: \u201cReal logs here.\u201d The drive bay is empty."};
 const BOOKS=[["Firewalls for Friends", "A firewall trusts whoever wrote its last rule."], ["The Art of Misdirection", "Page 7: the loudest clue is rarely the true one."], ["Ports and Harbours", "Port 22 is SSH. Someone added: \u201cport 714 is a lie.\u201d"], ["Zero Trust, Some Doubt", "Verify everything, including this sentence."], ["Cooking with Logs", "Slice with head, serve with tail."], ["The Pipe Dream", "A pipe hands one command\u2019s output to the next."], ["Phishing at Dawn", "Urgency is the bait. Patience is the net."], ["Who Sorted This?", "uniq only notices neighbours. Sort first."], ["Badge Etiquette", "Visitors must scan out. Most forget."], ["A Brief History of 404", "The chapter is missing."], ["Salt and Hash", "A recipe for passwords, not breakfast."], ["Night Shift Diaries", "\u201cHeard the door at 2. Which 2?\u201d"], ["Mirror, Mirror", "rev turns a line back to front."], ["Sixty-Four Bases", "Encoding is not encryption."], ["The Quiet Intruder", "He never slams a door. He never closes one."], ["Root Causes", "Least privilege: give only what the job needs."], ["Lost Property Law", "Found items still have owners."], ["Clocks of the World", "A stopped clock is right about one moment."], ["Cron and Punishment", "Scheduled jobs run while you sleep."], ["Ghost Processes", "Killed, yet still listed."], ["Permissions Granted", "chmod 777 is an open invitation."], ["The Courier\u2019s Tale", "A novel. The courier did it, on page one."], ["Packet Romance", "SYN. SYN-ACK. ACK. They lived happily."], ["VPNs and Other Tunnels", "The other end matters most."], ["Social Engineering 101", "Holding the door open is kind and risky."], ["Hidden in Plain Sight", "Names that start with a dot keep quiet."], ["Backups I Never Made", "All pages blank."], ["The Seventh Key", "There are only four flags. Ignore this title."], ["Two-Factor Feelings", "Something you know, something you have."], ["Encyclopedia of Exits", "Entry: M. Das. No exit listed."], ["Honey and Pots", "A tempting file may be watching you."], ["Grep Expectations", "Search for the word, not the whole story."], ["The Binary Garden", "There are 10 kinds of readers."], ["Malware Manners", "Never run what you have not read."], ["Logbook Poetry", "Ink can be added later. Logs can too."], ["Dial M for Modem", "Obsolete, noisy, beloved."], ["Patch Tuesday, Panic Wednesday", "Update before the story finds you."], ["Safe Cracking for Cowards", "\u201cPeople love times that matter as codes.\u201d"], ["Red Lights, Blue Teams", "Defenders document everything."], ["The Upside-Down S", "A sign-maker\u2019s memoir. Nothing more."], ["Index of Nothing", "See: nothing. See also: everything."], ["Last Page First", "The ending: the door was never the problem."]],FILES={"File: Visitor policy": ["VISITOR POLICY v3\n\n1. Sign in at reception.\n2. Wear your badge visibly.\n3. Sign out before leaving.", "DRESS CODE\n\nHi-vis vests in plant rooms. Fancy dress on Fridays is not approved.", "PARKING\n\nBays 1\u201312 are for visitors. Bay 13 floods.", "APPENDIX\n\nCoffee is free. Biscuits are audited."], "File: Maintenance report": ["MAINTENANCE \u2014 DECEMBER\n\nAir conditioner serviced. Smells persist.", "PRINTER\n\nToner at 4%. Reported 11 times.", "LIGHTING\n\nTube above reception rattles. Do not shake.", "PEST CONTROL\n\nOne moth. Resolved."], "File: Incident draft": ["DRAFT \u2014 NOT REVIEWED\n\nA quiet night. Nothing to report.", "TIMELINE\n\n01:00 Cleaner on floor.\n02:00 All calm.\n02:30 All calm.", "CONCLUSION\n\nAll visitors signed out.\n\nFLAG{fake_incident_report}", "Signature: ____________\n\n(The author never signed.)"]};let open_doc=null,open_books=null;
-function look(n){const i=$("info");i.textContent=n+"\n"+(TXT[n]||"The air feels wrong here.");
- if(won)showNextRoomBtn();
- if(n==="Door keypad"||n==="Office safe"){let v="";const p=document.createElement("div"),d=document.createElement("b");d.textContent="___";
- for(const k of["1","2","3","4","5","6","7","8","9","C","0","OK"]){const b=document.createElement("button");b.textContent=k;b.onclick=async()=>{if(k==="C")v="";else if(k==="OK"){d.textContent=await pad(n,v);v="";return}else if(v.length<3)v+=k;d.textContent=v||"___"};p.append(b);if("369".includes(k))p.append(document.createElement("br"))}i.append("\n",d,p)}}
-for(const n of["Reception computer","Visitor logbook","ID badge rack","Sticky note","Desk drawer","Wall clock","CCTV monitor","Door keypad","File: Visitor policy","File: Maintenance report","File: Incident draft","Bookshelf"]){const b=document.createElement("button");b.textContent=n;b.onclick=()=>FILES[n]?open_doc&&open_doc(n):n==="Bookshelf"&&open_books?open_books():look(n);$("info").append(b)}
-let au;$("snd").onclick=()=>{if(au){au.close();au=null;return}au=new AudioContext();const b=au.createBuffer(1,au.sampleRate*2,au.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+function showCard(title,cat,body){$("clues-drawer").hidden=true;$("ev-title").textContent=title;$("ev-cat").textContent=cat;$("ev-cat").className="badge"+(cat==="KEYPAD LOCK"||cat==="SAFE DIAL"?" badge-amber":cat==="TERMINAL"?" badge-blue":"");$("info").textContent=body;$("ev-actions").innerHTML="";$("info-card").hidden=false;if(won)$("ev-actions").append(makeNextBtn())}
+function look(n){const cat=n==="Door keypad"?"KEYPAD LOCK":n==="Office safe"?"SAFE DIAL":n==="Reception computer"||n==="Keyboard"?"TERMINAL":"EVIDENCE";showCard(n,cat,TXT[n]||"The air feels wrong here.");
+ if(n==="Door keypad"||n==="Office safe"){let v="";const d=document.createElement("div"),p=document.createElement("div");d.className="keypad-display";d.textContent="___";p.className="keypad-grid";
+ for(const k of["1","2","3","4","5","6","7","8","9","C","0","OK"]){const b=document.createElement("button");b.className="keypad-btn"+(k==="OK"?" ok-key":k==="C"?" clr-key":"");b.textContent=k;b.onclick=async()=>{if(k==="C"){v="";d.className="keypad-display";d.textContent="___"}else if(k==="OK"){const res=await pad(n,v);d.className="keypad-display msg "+(res.includes("FLAG")?"ok":"err");d.textContent=res;v="";return}else if(v.length<3){v+=k;d.className="keypad-display";d.textContent=v.padEnd(3,"_")}};p.append(b)}$("ev-actions").prepend(d,p)}}
+for(const n of["Reception computer","Visitor logbook","ID badge rack","Sticky note","Desk drawer","Wall clock","CCTV monitor","Door keypad","File: Visitor policy","File: Maintenance report","File: Incident draft","Bookshelf"]){const b=document.createElement("button");b.className="clue-btn";b.textContent=n;b.onclick=()=>{if(FILES[n]){toggleClues(false);open_doc&&open_doc(n)}else if(n==="Bookshelf"&&open_books){toggleClues(false);open_books()}else look(n)};$("clue-grid").append(b)}
+let au;$("snd").onclick=()=>{if(au){au.close();au=null;$("snd").textContent="🔇";$("snd").title="Enable Ambient Sound";return}au=new AudioContext();$("snd").textContent="🔊";$("snd").title="Mute Ambient Sound";const b=au.createBuffer(1,au.sampleRate*2,au.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
  const s=au.createBufferSource(),f=au.createBiquadFilter(),g=au.createGain();s.buffer=b;s.loop=true;f.type="highpass";f.frequency.value=1800;g.gain.value=.05;s.connect(f).connect(g).connect(au.destination);s.start();
  const o=au.createOscillator(),h=au.createGain(),l=au.createOscillator(),m=au.createGain();o.type="sawtooth";o.frequency.value=70;h.gain.value=.03;l.frequency.value=.7;m.gain.value=.02;l.connect(m).connect(h.gain);o.connect(h).connect(au.destination);o.start();l.start()};
 function scene(){
@@ -190,9 +516,9 @@ function scene(){
  function closeDoc(){if(docName)folders[docName].rotation.z=0;docName=null;$("doc").hidden=true}
  const flip=d=>{const p=Math.max(0,Math.min(FILES[docName].length-1,page+d));if(p!==page){page=p;show()}};
  $("prev").onclick=()=>flip(-1);$("next").onclick=()=>flip(1);$("shut").onclick=closeDoc;
- const book=i=>{const [ti,info]=BOOKS[i];$("info").textContent="Book "+(i+1)+": "+ti+"\n"+info+"\n";bookList()};
- const bookList=()=>{for(let i=0;i<BOOKS.length;i++){const b=document.createElement("button");b.textContent=i+1;b.title=BOOKS[i][0];b.onclick=()=>book(i);$("info").append(b)}};
- open_doc=openDoc;open_books=()=>{bookHit=null;use("Bookshelf")};
+ const openBooksModal=idx=>{document.exitPointerLock&&document.exitPointerLock();const list=$("book-list"),detail=$("book-detail");list.innerHTML="";const showBook=i=>{const[ti,info]=BOOKS[i];detail.textContent="Volume "+(i+1)+": "+ti+"\n\n"+info;[...list.children].forEach((el,j)=>el.classList.toggle("active",j===i));beep(1400,.04,"triangle")};for(let i=0;i<BOOKS.length;i++){const b=document.createElement("button");b.className="book-btn";b.textContent=(i+1)+". "+BOOKS[i][0];b.onclick=()=>showBook(i);list.append(b)}if(typeof idx==="number"&&idx>=0&&idx<BOOKS.length)showBook(idx);else detail.textContent="Select a volume from the shelf to inspect it.";$("book-modal").hidden=false};
+ $("book-close").onclick=()=>$("book-modal").hidden=true;
+ open_doc=openDoc;open_books=()=>{bookHit=null;openBooksModal(null)};
  obj("Computer tower","b .26 .55 .55 1 .28 -2.4 15171d;b .18 .02 .02 1 .5 -2.11 888888;b .04 .02 .02 .93 .46 -2.11 2266ff");
  const fan=new T.Group();fan.position.set(1,.22,-2.1);S.add(fan);for(let i=0;i<6;i++){const k=add(rbox(.035,.09,.008),mat("888888"),Math.sin(i*1.047)*.05,Math.cos(i*1.047)*.05,0,fan);k.rotation.z=-i*1.047}
  const chair=pick.find(g=>g.userData.n==="Office chair");
@@ -241,17 +567,17 @@ function scene(){
  function use(n){
   if(n==="Office door"&&won){location.href="./room2/";return}
   if(FILES[n]){openDoc(n);return}
-  if(n==="Bookshelf"){document.exitPointerLock&&document.exitPointerLock();if(bookHit!==null)book(bookHit);else{$("info").textContent="42 books. Click a spine or a number.\n";bookList()}return}
-  if(n==="Desk drawer"){if(!got[0]){beep(90,.2);$("info").textContent="The lock will not move. A red LED reads: AWAITING BADGE PROOF.";return}goal.d=1-goal.d;beep(120,.35,"sawtooth");if(goal.d){hasKey=true;$("info").textContent="Inside: a torn roster (M. DAS, contractor, no badge) and a brass key. You take the key."}return}
-  if(n==="Network cabinet"){if(!hasKey){beep(90,.2);$("info").textContent="Locked. It needs a small key.";return}goal.c=1-goal.c;beep(200,.4,"triangle");$("info").textContent=goal.c?"A technician’s slip: “Exit writer tampered: every line is mirrored.” Below, FLAG 2 in disguise: 3d30335a76783258306c47656c39465a6c4a3362794a58617474335242786b52":"Cabinet closed.";return}
+  if(n==="Bookshelf"){openBooksModal(bookHit);return}
+  if(n==="Desk drawer"){if(!got[0]){beep(90,.2);showCard(n,"LOCKED","The lock will not move. A red LED reads: AWAITING BADGE PROOF.");return}goal.d=1-goal.d;beep(120,.35,"sawtooth");if(goal.d){hasKey=true;showCard(n,"EVIDENCE","Inside: a torn roster (M. DAS, contractor, no badge) and a brass key. You take the key.");toast("Brass key acquired.","ok")}else showCard(n,"EVIDENCE","Drawer closed.");return}
+  if(n==="Network cabinet"){if(!hasKey){beep(90,.2);showCard(n,"LOCKED","Locked. It needs a small key.");return}goal.c=1-goal.c;beep(200,.4,"triangle");showCard(n,goal.c?"EVIDENCE":"CABINET",goal.c?"A technician’s slip: “Exit writer tampered: every line is mirrored.”\n\nBelow, FLAG 2 in disguise:\n3d30335a76783258306c47656c39465a6c4a3362794a58617474335242786b52":"Cabinet closed.");return}
   if(n==="Office chair"){goal.h=1-goal.h;beep(300,.15,"sine");return}
-  if(n==="Reception computer"||n==="Keyboard"){document.exitPointerLock&&document.exitPointerLock();$("bo").onclick&&$("bo").onclick();$("cmd").focus();$("info").textContent="Terminal active. Type help. Click the room to walk again.";return}
+  if(n==="Reception computer"||n==="Keyboard"){document.exitPointerLock&&document.exitPointerLock();$("bo").onclick&&$("bo").onclick();$("cmd").focus();showCard(n,"TERMINAL","Terminal active. Type help in the webshell. Click the room to walk again.");return}
   beep(600);if((n==="Door keypad"||n==="Office safe")&&document.exitPointerLock)document.exitPointerLock();look(n)}
  const hit=(x,y2)=>{ray.setFromCamera({x,y:y2},cam);const h=ray.intersectObjects(S.children.filter(o=>o!==box),true)[0];if(!h||h.distance>2.8)return null;bookHit=h.object===shelfBooks?h.instanceId:null;let o=h.object;while(o&&!o.userData.n)o=o.parent;return o};
  const locked=()=>document.pointerLockElement===R.domElement,typing=()=>document.activeElement===$("cmd");
  const turn=(dx,dy,s)=>{yaw-=dx*s;pitch=Math.max(-1.3,Math.min(1.2,pitch-dy*s))};
  document.addEventListener("mousemove",e=>{if(locked())turn(e.movementX,e.movementY,.0022)});
- document.addEventListener("keydown",e=>{if(!$("gate").hidden)return;if(docName){if(e.code==="ArrowLeft")flip(-1);if(e.code==="ArrowRight")flip(1);if(e.code==="Escape"||e.code==="KeyE")closeDoc();return}if(typing()){const k=keys[(e.key.charCodeAt(0)*7)%48];k.position.y=1.088;setTimeout(()=>k.position.y=1.1,110);beep(900,.02);return}K[e.code]=true;if(e.code==="KeyE"&&near&&!e.repeat)use(near.userData.n);if(e.code==="Space")e.preventDefault()});
+ document.addEventListener("keydown",e=>{if(!$("gate").hidden)return;if(!$("book-modal").hidden){if(e.code==="Escape")$("book-modal").hidden=true;return}if(docName){if(e.code==="ArrowLeft")flip(-1);if(e.code==="ArrowRight")flip(1);if(e.code==="Escape"||e.code==="KeyE")closeDoc();return}if(typing()){const k=keys[(e.key.charCodeAt(0)*7)%48];k.position.y=1.088;setTimeout(()=>k.position.y=1.1,110);beep(900,.02);return}if(e.code==="Escape"){$("info-card").hidden=true;$("clues-drawer").hidden=true}K[e.code]=true;if(e.code==="KeyE"&&near&&!e.repeat)use(near.userData.n);if(e.code==="Space")e.preventDefault()});
  document.addEventListener("keyup",e=>K[e.code]=false);
  v.onpointerdown=e=>{down=[e.clientX,e.clientY];moved=0};
  v.onpointermove=e=>{if(!down||locked())return;const dx=e.clientX-down[0],dy=e.clientY-down[1];moved+=Math.abs(dx)+Math.abs(dy);turn(-dx,-dy,.004);down=[e.clientX,e.clientY]};
@@ -269,7 +595,7 @@ function scene(){
   drawer.position.z=anim.d*.45;hinge.rotation.y=anim.c*1.9;chair.children[0].position.y=.55+anim.h*.12;chair.children[1].position.y=1+anim.h*.12;fan.rotation.z+=dt*14}
  R.setAnimationLoop(t=>{const dt=Math.min(.05,(t-last)/1000||0);last=t;step(dt);
   leds.forEach((l,i)=>l.visible=Math.sin(t/(130+i*17)+i)>-.4);
-  near=hit(0,0);box.visible=!!near;if(near)box.setFromObject(near===shelfBooks?pick.find(g=>g.userData.n==="Bookshelf"):near);$("hint").textContent=near&&!typing()&&$("gate").hidden?"Press E to "+verb(near.userData.n):"";const p=.5+.5*Math.sin(t/450);red.forEach(l=>l.intensity=won?0:.4+1.6*p);
+  near=hit(0,0);box.visible=!!near;if(near)box.setFromObject(near===shelfBooks?pick.find(g=>g.userData.n==="Bookshelf"):near);const ht=near&&!typing()&&$("gate").hidden?verb(near.userData.n):"";$("hint").textContent=ht;$("hint-wrap").classList.toggle("empty",!ht);const p=.5+.5*Math.sin(t/450);red.forEach(l=>l.intensity=won?0:.4+1.6*p);
   rg.fillStyle="#0b1430";rg.fillRect(0,0,256,256);rg.strokeStyle="#9cc4ff88";for(const d of drops){rg.beginPath();rg.moveTo(d[0],d[1]);rg.lineTo(d[0]-2,d[1]+d[2]*3);rg.stroke();d[1]=(d[1]+d[2])%256}rt.needsUpdate=true;
   if(won&&door.position.x<1.2)door.position.x+=.01;cam.rotation.set(pitch,yaw,0);R.render(S,cam)})}
 try{scene()}catch(e){console.error(e);$("view").textContent="3D view unavailable. Use the clue buttons below."}
