@@ -28,21 +28,20 @@ main{position:relative;flex:1;display:flex;flex-direction:column;min-width:0;hei
 /* Crosshair & contextual [E] prompt (Room 2 style) */
 #hud{position:absolute;inset:0;pointer-events:none;z-index:10}
 #hud i{
-  position:absolute;top:50%;left:50%;width:9px;height:9px;transform:translate(-50%,-50%);
-  border:1.5px solid rgba(0,255,163,0.85);border-radius:50%;
-  box-shadow:0 0 8px rgba(0,255,163,0.45);background:transparent
+  position:absolute;top:50%;left:50%;width:6px;height:6px;transform:translate(-50%,-50%);
+  border-radius:50%;background:#fff;box-shadow:0 0 6px rgba(255,255,255,0.75)
 }
 #hint-wrap{
   position:absolute;bottom:14%;left:50%;transform:translateX(-50%);
   display:flex;align-items:center;gap:10px;padding:7px 14px;
-  background:rgba(7,13,20,0.9);border:1px solid var(--neon-green);border-radius:6px;
+  background:rgba(7,13,22,0.92);border:1px solid var(--neon-blue);border-radius:6px;
   font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
-  color:var(--neon-green);box-shadow:0 0 20px rgba(0,255,163,0.22);white-space:nowrap
+  color:#bae6fd;box-shadow:0 0 20px rgba(56,189,248,0.24);white-space:nowrap
 }
 #hint-wrap.empty{display:none}
 .prompt-key{
   display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;
-  background:var(--neon-green);color:#04100b;font-weight:800;border-radius:4px;font-size:12px
+  background:var(--neon-blue);color:#04101c;font-weight:800;border-radius:4px;font-size:12px
 }
 
 /* Compact Glassmorphic Top HUD (Room 2 style) */
@@ -76,12 +75,22 @@ main{position:relative;flex:1;display:flex;flex-direction:column;min-width:0;hei
 .btn-hud-term{border-color:var(--neon-green);color:var(--neon-green);font-weight:600}
 .btn-hud-dim{border-color:rgba(148,163,184,0.3);color:var(--text-dim)}
 
-/* Glass Panels: Inspection Card & Clues Drawer (Room 2 style) */
+/* Glass Panels: Inspection Card & Rules Drawer (Red/Blue accents) */
 .glass-panel{
   position:absolute;top:52px;left:12px;width:min(390px,calc(100% - 24px));
   max-height:calc(100vh - 68px);overflow-y:auto;overflow-x:hidden;padding:15px;
-  background:var(--bg-panel);border:1px solid var(--border);border-radius:8px;
-  z-index:25;backdrop-filter:blur(10px);box-shadow:0 14px 40px rgba(0,0,0,0.68)
+  background:rgba(9,14,26,0.94);border:1px solid rgba(56,189,248,0.48);
+  border-top:3px solid var(--neon-blue);border-radius:8px;
+  z-index:25;backdrop-filter:blur(10px);box-shadow:0 14px 40px rgba(0,0,0,0.72),0 0 24px rgba(56,189,248,0.12)
+}
+.glass-panel.accent-red{
+  background:rgba(20,9,14,0.94);border-color:rgba(239,68,68,0.55);border-top-color:#ef4444;
+  box-shadow:0 14px 40px rgba(0,0,0,0.72),0 0 24px rgba(239,68,68,0.16)
+}
+.glass-panel.accent-red .ev-body{border-color:rgba(239,68,68,0.28);background:rgba(16,6,10,0.72)}
+.glass-panel.accent-green{
+  border-color:rgba(0,255,163,0.48);border-top-color:var(--neon-green);
+  box-shadow:0 14px 40px rgba(0,0,0,0.72),0 0 24px rgba(0,255,163,0.14)
 }
 .glass-panel[hidden]{display:none}
 #clues-drawer{width:min(410px,calc(100% - 24px))}
@@ -89,11 +98,12 @@ main{position:relative;flex:1;display:flex;flex-direction:column;min-width:0;hei
 .panel-header h3{margin:2px 0 0;font-size:15px;color:#f8fafc}
 .badge{
   display:inline-block;font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;
-  padding:2px 7px;border-radius:3px;background:rgba(0,255,163,0.14);color:var(--neon-green);
-  border:1px solid var(--border);margin-bottom:3px
+  padding:2px 7px;border-radius:3px;background:rgba(56,189,248,0.16);color:var(--neon-blue);
+  border:1px solid rgba(56,189,248,0.45);margin-bottom:3px
 }
-.badge-blue{background:rgba(56,189,248,0.14);color:var(--neon-blue);border-color:var(--border-blue)}
-.badge-amber{background:rgba(251,191,36,0.14);color:var(--warning);border-color:rgba(251,191,36,0.35)}
+.badge-blue{background:rgba(56,189,248,0.16);color:var(--neon-blue);border-color:rgba(56,189,248,0.45)}
+.badge-red{background:rgba(239,68,68,0.18);color:#fca5a5;border-color:rgba(239,68,68,0.52)}
+.badge-green{background:rgba(0,255,163,0.14);color:var(--neon-green);border-color:var(--border)}
 .btn-icon{
   background:transparent;border:1px solid rgba(148,163,184,0.3);color:var(--ink);
   width:26px;height:26px;padding:0;margin:0;border-radius:4px;cursor:pointer;font-size:13px
@@ -440,7 +450,19 @@ $("chip-exit").onclick=()=>won?location.href="./room2/":toggleClues(true);
 setInterval(()=>{if(!started||won)return;const s=Math.max(0,Math.ceil((end-Date.now())/1000)),el=$("time");el.textContent=Math.floor(s/60)+":"+String(s%60).padStart(2,"0");el.classList.toggle("danger",s<=180)},500);
 const TXT={"Rules board": RULES_TEXT, "Reception computer": "Still logged in. Scrawled on the bezel: \u201creadme first. Some files are shy.\u201d", "Visitor logbook": "Coffee-stained page:\n01:40 R. Iyer, badge 221, out\n01:58 \u201cCourier\u201d, badge 305, OUT 02:01 (signature matches)\n01:50 M. Das, badge ___, no sign-out\nMargin note: \u201cThe courier was never a courier.\u201d (different ink)", "ID badge rack": "Twelve hooks, brass numbers rubbed dull. One empty hook still swings. Under it someone wrote 417\u2026 or is it 714 upside down?", "Sticky note": "\u201cDon\u2019t trust one list. Compare two, then ask who handed their plastic back.\u201d On the back: PIN 4471 (crossed out twice).", "Desk drawer": "A torn roster: M. DAS, contractor, started today. Pencil shavings and a smell of solder.", "Wall clock": "Stopped at 2:14. The second hand is bent. Someone wanted you to remember this moment.", "CCTV monitor": "CAM-02, 02:13: a hooded figure walks IN. The timestamp jumps from 02:13 to 02:13.\nA frozen overlay reads: TRUE FILE 5258117dd54b4fd267b2566f7acb6d1fe0b2db667cabddd328a559156ef27f46", "Door keypad": "Three digits. Keys 1, 4 and 7 feel warm. So does 9.", "Office safe": "Three-number dial. Scratched above it: \u201cwhen time died, plus the one who never left\u201d.", "Lost-and-found bag": "A child\u2019s glove, one earbud and visitor badge 118, found 01:30. Its owner left without scanning.", "Reception desk": "Carved underneath: \u201cLEFT is RIGHT after midnight.\u201d", "Office chair": "The seat is still warm. Who sat here at 2:14?", "Visitor sofa": "Cushion stitching runs: long, short, short. Morse? Or a bored tailor.", "Coffee table": "Three cup rings overlap like a Venn diagram. One is still wet.", "Magazines": "Page 42 has letters circled: T-R-A-P.", "Filing cabinet": "Drawer labels read A\u2013F, G\u2013M, and \u201cNOT N\u201d.", "Coat rack": "A raincoat, bone dry, although it has rained all night.", "Umbrella stand": "Two umbrellas. Three puddles.", "Brochure stand": "\u201cHelix Secure: nothing gets in.\u201d Someone added \u201c\u2026or out\u201d.", "Desk phone": "Last number dialled: 000-714-000. Or was it received?", "Keyboard": "The W, A, S and D keys are suspiciously clean.", "Mouse": "Its sensor is taped over with a tiny \u201cX\u201d.", "Printer": "Queue: confession.pdf, 0 pages, printed 3 times. A jammed corner shows: FLAG{fake_exit_log}", "Paper tray": "Every sheet is blank except the watermark: \u201cDO NOT READ\u201d.", "Pen holder": "One pen writes only in invisible ink. Probably.", "Stapler": "Loaded with exactly seven staples.", "Coffee mug": "\u201cWorld\u2019s Okayest Hacker\u201d. Lipstick on the left, grease on the right.", "Charging station": "One phone is charging. It has no SIM and 305 unread alerts.", "Wi-Fi router": "The LEDs blink in threes. SSID: FBI_Van_2.", "Company logo sign": "The S in SECURE hangs slightly upside down.", "Calendar": "The 29th is circled. So is the 31st, harder.", "Notice board": "\u201cBadge 118 owes everyone cake.\u201d", "Evacuation map": "The YOU ARE HERE dot has been moved into the server room.", "Framed certificate": "Certified secure until yesterday.", "Security camera": "It turns to follow you. It has no cable.", "Ceiling light": "Dead. Something small rattles inside the tube.", "Smoke detector": "Chirps twice, then once, then twice.", "Air conditioner": "A whisper of cold air carries a smell of burnt plastic.", "Light switch panel": "Both switches are labelled OFF.", "Intercom speaker": "Static, then a voice: \u201cIt\u2019s the courier.\u201d It sounds recorded.", "Office door": "Fresh scratches around the handle, on the inside.", "Water dispenser": "The bottle gurgles although nobody touched it.", "Potted plant": "The soil was dug recently. You find only a plastic pebble.", "Dustbin": "A shredded badge. The pieces show a 3, a 0 and a 5. One scrap reads: FLAG{fake_badge_305}", "Fire extinguisher": "Inspection tag signed by \u201cM. Mouse\u201d, dated tomorrow.", "Parcel box": "Addressed to SP3CTRE. Return address: this desk.", "Wet floor sign": "The floor is dry. So what was mopped up?", "First aid kit": "One bandage missing, the wrapper marked 7:14.", "Computer tower": "A side sticker: \u201cpassword on the other sticker\u201d. There is no other sticker.", "Bookshelf": "One book is upside down: \u201cThe Art of Misdirection\u201d.", "Vending machine": "Slot B7 is empty. B14 does not exist.", "Waiting bench": "Scratched: \u201che sat here before he left\u201d. Did he leave?", "Desk lamp": "The bulb is warm, the switch is off.", "Water bottle": "Label handwritten: \u201cnot water\u201d.", "Headset": "Faint looping audio: \u201ctwo\u2026 one\u2026 four\u2026\u201d then laughter.", "Security wall screen": "10.0.0.66 pings back. It is this screen.", "Wanted poster": "The photo area is a mirror. Taped beneath: FLAG{fake_clock}", "Stacked boxes": "Marked FRAGILE, KEYS, and \u201cnot those keys\u201d.", "Recycle bins": "Blue says PAPER, green says TRUTH.", "Rack 1": "Core switch. Label: \u201cMaster key = MAC address.\u201d The label peels to show a supermarket barcode.", "Rack 2": "Firewall unit. LCD: ALLOW 10.0.0.66 \u2026 then DENY ALL. It last synced in 2019.", "Rack 3": "Patch panel. Port 3-0-5 is circled in red. The cable goes nowhere.", "Rack 4": "Backup drive. Sticker: \u201cReal logs here.\u201d The drive bay is empty."};
 const BOOKS=[["Firewalls for Friends", "A firewall trusts whoever wrote its last rule."], ["The Art of Misdirection", "Page 7: the loudest clue is rarely the true one."], ["Ports and Harbours", "Port 22 is SSH. Someone added: \u201cport 714 is a lie.\u201d"], ["Zero Trust, Some Doubt", "Verify everything, including this sentence."], ["Cooking with Logs", "Slice with head, serve with tail."], ["The Pipe Dream", "A pipe hands one command\u2019s output to the next."], ["Phishing at Dawn", "Urgency is the bait. Patience is the net."], ["Who Sorted This?", "uniq only notices neighbours. Sort first."], ["Badge Etiquette", "Visitors must scan out. Most forget."], ["A Brief History of 404", "The chapter is missing."], ["Salt and Hash", "A recipe for passwords, not breakfast."], ["Night Shift Diaries", "\u201cHeard the door at 2. Which 2?\u201d"], ["Mirror, Mirror", "rev turns a line back to front."], ["Sixty-Four Bases", "Encoding is not encryption."], ["The Quiet Intruder", "He never slams a door. He never closes one."], ["Root Causes", "Least privilege: give only what the job needs."], ["Lost Property Law", "Found items still have owners."], ["Clocks of the World", "A stopped clock is right about one moment."], ["Cron and Punishment", "Scheduled jobs run while you sleep."], ["Ghost Processes", "Killed, yet still listed."], ["Permissions Granted", "chmod 777 is an open invitation."], ["The Courier\u2019s Tale", "A novel. The courier did it, on page one."], ["Packet Romance", "SYN. SYN-ACK. ACK. They lived happily."], ["VPNs and Other Tunnels", "The other end matters most."], ["Social Engineering 101", "Holding the door open is kind and risky."], ["Hidden in Plain Sight", "Names that start with a dot keep quiet."], ["Backups I Never Made", "All pages blank."], ["The Seventh Key", "There are only four flags. Ignore this title."], ["Two-Factor Feelings", "Something you know, something you have."], ["Encyclopedia of Exits", "Entry: M. Das. No exit listed."], ["Honey and Pots", "A tempting file may be watching you."], ["Grep Expectations", "Search for the word, not the whole story."], ["The Binary Garden", "There are 10 kinds of readers."], ["Malware Manners", "Never run what you have not read."], ["Logbook Poetry", "Ink can be added later. Logs can too."], ["Dial M for Modem", "Obsolete, noisy, beloved."], ["Patch Tuesday, Panic Wednesday", "Update before the story finds you."], ["Safe Cracking for Cowards", "\u201cPeople love times that matter as codes.\u201d"], ["Red Lights, Blue Teams", "Defenders document everything."], ["The Upside-Down S", "A sign-maker\u2019s memoir. Nothing more."], ["Index of Nothing", "See: nothing. See also: everything."], ["Last Page First", "The ending: the door was never the problem."]],FILES={"File: Visitor policy": ["VISITOR POLICY v3\n\n1. Sign in at reception.\n2. Wear your badge visibly.\n3. Sign out before leaving.", "DRESS CODE\n\nHi-vis vests in plant rooms. Fancy dress on Fridays is not approved.", "PARKING\n\nBays 1\u201312 are for visitors. Bay 13 floods.", "APPENDIX\n\nCoffee is free. Biscuits are audited."], "File: Maintenance report": ["MAINTENANCE \u2014 DECEMBER\n\nAir conditioner serviced. Smells persist.", "PRINTER\n\nToner at 4%. Reported 11 times.", "LIGHTING\n\nTube above reception rattles. Do not shake.", "PEST CONTROL\n\nOne moth. Resolved."], "File: Incident draft": ["DRAFT \u2014 NOT REVIEWED\n\nA quiet night. Nothing to report.", "TIMELINE\n\n01:00 Cleaner on floor.\n02:00 All calm.\n02:30 All calm.", "CONCLUSION\n\nAll visitors signed out.\n\nFLAG{fake_incident_report}", "Signature: ____________\n\n(The author never signed.)"]};let open_doc=null,open_books=null;
-function showCard(title,cat,body){$("clues-drawer").hidden=true;$("ev-title").textContent=title;$("ev-cat").textContent=cat;$("ev-cat").className="badge"+(cat==="KEYPAD LOCK"||cat==="SAFE DIAL"?" badge-amber":cat==="TERMINAL"?" badge-blue":"");$("info").textContent=body;$("ev-actions").innerHTML="";$("info-card").hidden=false;if(won)$("ev-actions").append(makeNextBtn())}
+function showCard(title,cat,body){
+  $("clues-drawer").hidden=true;
+  $("ev-title").textContent=title;
+  $("ev-cat").textContent=cat;
+  const isRed=/LOCKED|KEYPAD LOCK|SAFE DIAL/.test(cat);
+  const isGreen=cat==="ACCESS GRANTED";
+  $("ev-cat").className="badge "+(isRed?"badge-red":isGreen?"badge-green":"badge-blue");
+  $("info-card").className="glass-panel"+(isRed?" accent-red":isGreen?" accent-green":"");
+  $("info").textContent=body;
+  $("ev-actions").innerHTML="";
+  $("info-card").hidden=false;
+  if(won)$("ev-actions").append(makeNextBtn())
+}
 function look(n){const cat=n==="Rules board"?"RULES":n==="Door keypad"?"KEYPAD LOCK":n==="Office safe"?"SAFE DIAL":n==="Reception computer"||n==="Keyboard"?"TERMINAL":"EVIDENCE";showCard(n,cat,TXT[n]||"The air feels wrong here.");
  if(n==="Door keypad"||n==="Office safe"){let v="";const d=document.createElement("div"),p=document.createElement("div");d.className="keypad-display";d.textContent="___";p.className="keypad-grid";
  for(const k of["1","2","3","4","5","6","7","8","9","C","0","OK"]){const b=document.createElement("button");b.className="keypad-btn"+(k==="OK"?" ok-key":k==="C"?" clr-key":"");b.textContent=k;b.onclick=async()=>{if(k==="C"){v="";d.className="keypad-display";d.textContent="___"}else if(k==="OK"){const res=await pad(n,v);d.className="keypad-display msg "+(res.includes("FLAG")?"ok":"err");d.textContent=res;v="";return}else if(v.length<3){v+=k;d.className="keypad-display";d.textContent=v.padEnd(3,"_")}};p.append(b)}$("ev-actions").prepend(d,p)}}
