@@ -60,7 +60,7 @@ function makeRulesBoardTexture() {
     "5. Use the real Linux terminal to investigate.",
     "6. Hidden files may contain important information.",
     "7. Connect clues before submitting answers.",
-    "8. Wrong submissions incur countdown penalties.",
+    "8. Watch the overall countdown timer.",
   ];
   ctx.fillStyle = "#e2e8f0";
   ctx.font = "28px 'Segoe UI', sans-serif";

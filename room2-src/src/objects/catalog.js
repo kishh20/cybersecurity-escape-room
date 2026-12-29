@@ -39,7 +39,7 @@ export const ROOM2_DOCS = {
   ],
   "Dossier: Policy Memo": [
     "ANALYST SECURITY POLICY v4\n\n1. Never share credentials or session tokens.\n2. Verify file hashes and timestamps.\n3. Decoys are intentionally planted to slow intrusions.",
-    "SAFE KEYPAD NOTICE\n\nThe floor safe dial remains frozen until Dossier Correlation is verified.\nWrong PIN entries trigger a backend time penalty.",
+    "SAFE KEYPAD NOTICE\n\nThe floor safe dial remains frozen until Dossier Correlation is verified.\nCheck the stopped wall clock for a clue.",
     "CONCEALED ARCHIVE\n\nThe center bookshelf on the North wall houses a single concealed latch.\nAll four investigation flags must be verified before it yields.",
     "FINAL EXIT\n\nRoom 3 access requires the signed R2-CRED credential, never the raw Master Key.",
   ],
@@ -417,7 +417,7 @@ export const ROOM2_OBJECTS = [
       "5. Use the real Linux terminal to investigate.\n" +
       "6. Hidden files may contain important information.\n" +
       "7. Connect clues before submitting answers.\n" +
-      "8. Wrong submissions deduct time from the countdown.",
+      "8. Watch the overall countdown timer.",
   },
   {
     id: "obj_evidence_board",

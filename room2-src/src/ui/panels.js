@@ -26,13 +26,7 @@ export class UIManager {
     setTimeout(() => el.remove(), 5000);
   }
 
-  flashPenalty() {
-    const timerEl = document.getElementById("hud-timer");
-    if (!timerEl) return;
-    timerEl.classList.remove("penalty-flash");
-    void timerEl.offsetWidth;
-    timerEl.classList.add("penalty-flash");
-  }
+  flashPenalty() {}
 
   _startTimerLoop() {
     setInterval(() => {
@@ -56,7 +50,10 @@ export class UIManager {
     if (challenges) this.challenges = challenges;
     if (room3Url) this.room3Url = room3Url;
 
-    if (typeof progress.remaining_seconds === "number" && !progress.room2_completed) {
+    const sharedDl = Number(sessionStorage.getItem("ctf_deadline_ms"));
+    if (sharedDl > 0 && !progress.room2_completed) {
+      this.deadlineMs = sharedDl;
+    } else if (typeof progress.remaining_seconds === "number" && !progress.room2_completed) {
       this.deadlineMs = Date.now() + progress.remaining_seconds * 1000;
     }
 

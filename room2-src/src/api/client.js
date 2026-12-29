@@ -7,10 +7,10 @@
 import { R2_DATA } from "../data/r2data.js";
 
 const STORAGE_KEY = "ctf_r2_state_v1";
-const DURATION_SEC = 2700;
-const PENALTY_FLAG = 60;
-const PENALTY_PIN = 90;
-const PENALTY_MASTER = 120;
+const DURATION_SEC = 1800;
+const PENALTY_FLAG = 0;
+const PENALTY_PIN = 0;
+const PENALTY_MASTER = 0;
 const HINT2_ATTEMPTS = 2;
 const HINT2_SECONDS = 180;
 const HINT3_ATTEMPTS = 4;
@@ -153,7 +153,10 @@ class LocalApiClient {
   }
 
   _remainingSec() {
-    return Math.max(0, DURATION_SEC - this._elapsedSec() - this.state.penalty_seconds);
+    const dl = Number(sessionStorage.getItem("ctf_deadline_ms"));
+    if (dl > 0) return Math.max(0, Math.ceil((dl - Date.now()) / 1000));
+    const totalMs = Number(sessionStorage.getItem("ctf_total_ms")) || DURATION_SEC * 1000;
+    return Math.max(0, Math.ceil(totalMs / 1000));
   }
 
   _allFourSolved() {
@@ -183,7 +186,14 @@ class LocalApiClient {
   }
 
   async checkPasscode(code) {
-    return (await shaHex((code || "").trim())) === R2_DATA.PASS_HASH;
+    const h = await shaHex((code || "").trim());
+    const mins = R2_DATA.PASS_MAP?.[h];
+    if (!mins) return false;
+    sessionStorage.setItem("ctf_total_ms", String(mins * 60000));
+    if (!Number(sessionStorage.getItem("ctf_deadline_ms"))) {
+      sessionStorage.setItem("ctf_deadline_ms", String(Date.now() + mins * 60000));
+    }
+    return true;
   }
 
   async verifyRoom1Hash(key) {
@@ -200,6 +210,10 @@ class LocalApiClient {
     this.state.display_name = (display_name || "Analyst Zero").trim() || "Analyst Zero";
     this.state.room1_verified = true;
     if (!this.state.entered_at) this.state.entered_at = Date.now();
+    if (!Number(sessionStorage.getItem("ctf_deadline_ms"))) {
+      const totalMs = Number(sessionStorage.getItem("ctf_total_ms")) || DURATION_SEC * 1000;
+      sessionStorage.setItem("ctf_deadline_ms", String(Date.now() + totalMs));
+    }
     this.token = "local-r2-session";
     this._saveState();
     sessionStorage.setItem("ctf_r1_key", room1_key.trim());
@@ -257,13 +271,12 @@ class LocalApiClient {
     }
 
     this.state.failed[challenge_id] = (this.state.failed[challenge_id] || 0) + 1;
-    this.state.penalty_seconds += PENALTY_FLAG;
     this._saveState();
     return {
       correct: false,
       failed_attempts: this.state.failed[challenge_id],
-      penalty_seconds: PENALTY_FLAG,
-      message: `Incorrect flag. -${PENALTY_FLAG}s penalty applied. Keep investigating.`,
+      penalty_seconds: 0,
+      message: "Incorrect flag. Keep investigating.",
       progress: this._publicProgress(),
     };
   }
@@ -275,12 +288,11 @@ class LocalApiClient {
         return this.submitFlag(cdef.challenge_id, flag);
       }
     }
-    this.state.penalty_seconds += PENALTY_FLAG;
     this._saveState();
     return {
       correct: false,
-      penalty_seconds: PENALTY_FLAG,
-      message: `Incorrect flag. -${PENALTY_FLAG}s penalty applied. Keep investigating.`,
+      penalty_seconds: 0,
+      message: "Incorrect flag. Keep investigating.",
       progress: this._publicProgress(),
     };
   }
@@ -300,12 +312,11 @@ class LocalApiClient {
         progress: this._publicProgress(),
       };
     }
-    this.state.penalty_seconds += PENALTY_PIN;
     this._saveState();
     return {
       unlocked: false,
-      penalty_seconds: PENALTY_PIN,
-      message: `Invalid PIN. -${PENALTY_PIN}s penalty applied. Check the stopped wall clock.`,
+      penalty_seconds: 0,
+      message: "Invalid PIN. Check the stopped wall clock.",
       progress: this._publicProgress(),
     };
   }
@@ -399,12 +410,11 @@ class LocalApiClient {
     const trimmed = (master_key || "").trim();
     if (!trimmed) throw new Error("Master Key cannot be empty.");
     if ((await shaHex(trimmed)) !== R2_DATA.MASTER_HASH) {
-      this.state.penalty_seconds += PENALTY_MASTER;
       this._saveState();
       return {
         correct: false,
-        penalty_seconds: PENALTY_MASTER,
-        message: `Invalid Master Key. -${PENALTY_MASTER}s penalty applied. Re-examine the secret archive.`,
+        penalty_seconds: 0,
+        message: "Invalid Master Key. Re-examine the secret archive.",
         progress: this._publicProgress(),
       };
     }

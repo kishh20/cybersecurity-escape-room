@@ -133,7 +133,10 @@ const core=item(0,-21,2,1.2,'Master server','Secured.');box(2,3,1.2,0,1.5,0,0x1b
 const found=new Set(),names={rack:'Unknown binary on a row 2 rack',net:'DNS exfiltration',log:'Break-in through failed logins',patch:'Firewall bypass on port 17',note:'Cover-up note'};
 let open=false,active=false,target=null,yaw=0,pitch=0,AC,suppressPause=false,gameTime=0;
 const got=new Set(),rooms={};
-function hud(){$('hud').innerHTML=`<b>${open?'Enter the vault':'Flags '+got.size+'/4, room keys '+Object.keys(rooms).length+'/2'}</b><br>Evidence ${found.size}/5<br>Inspect equipment, then use the NOC webshell.`}
+function getR3Deadline(){let dl=Number(sessionStorage.getItem('ctf_deadline_ms'));if(!dl){const ms=Number(sessionStorage.getItem('ctf_total_ms'))||18e5;dl=Date.now()+ms;sessionStorage.setItem('ctf_deadline_ms',String(dl))}return dl}
+function fmtLeft(){const s=Math.max(0,Math.ceil((getR3Deadline()-Date.now())/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function hud(){$('hud').innerHTML=`<b>${open?'Enter the vault':'Flags '+got.size+'/4, room keys '+Object.keys(rooms).length+'/2'}</b><br>Evidence ${found.size}/5 · Time <b id="r3-time">${fmtLeft()}</b><br>Inspect equipment, then use the NOC webshell.`}
+setInterval(()=>{const el=$('r3-time');if(el&&!open){const s=Math.max(0,Math.ceil((getR3Deadline()-Date.now())/1000));el.textContent=s>0?Math.floor(s/60)+':'+String(s%60).padStart(2,'0'):'TIME UP';el.style.color=s<=180?'#ff4d6d':''}},500);
 function beep(f,d=.15,v=.08){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.value=v;o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}
 let mt;const say=s=>{$('msg').textContent=s;clearTimeout(mt);mt=setTimeout(()=>$('msg').textContent='',3000)};
 function show(id){document.querySelectorAll('.o').forEach(e=>e.classList.toggle('on',e.id==id));active=!id;for(const k in keys)delete keys[k];if(id&&document.pointerLockElement){suppressPause=true;document.exitPointerLock()}if(!id)lock()}
@@ -144,7 +147,7 @@ const keys={};
 
 // Passcode gate (if opened directly without going through Room 1)
 if(sessionStorage.getItem('ctf_passcode_ok')!=='1'){$('pass-gate').hidden=false;$('pass-code').focus()}
-$('pass-form').onsubmit=async e=>{e.preventDefault();if(await sha256Hex($('pass-code').value.trim())===R3_DATA.PASS_HASH){sessionStorage.setItem('ctf_passcode_ok','1');$('pass-gate').hidden=true}else $('pass-err').textContent='Invalid passcode.'};
+$('pass-form').onsubmit=async e=>{e.preventDefault();const mins=R3_DATA.PASS_MAP?.[await sha256Hex($('pass-code').value.trim())];if(mins){sessionStorage.setItem('ctf_passcode_ok','1');sessionStorage.setItem('ctf_total_ms',String(mins*6e4));if(!Number(sessionStorage.getItem('ctf_deadline_ms')))sessionStorage.setItem('ctf_deadline_ms',String(Date.now()+mins*6e4));$('pass-gate').hidden=true;hud()}else $('pass-err').textContent='Invalid passcode.'};
 
 // Client-side Stage file decryption (byte-for-byte identical to server.py)
 const STAGE_META={
@@ -212,6 +215,7 @@ const engine=new WebshellEngine({
       return'Rejected. Expected the Room 2 master key (R2{...}).';
     },
     escape:async(args)=>{
+      if(Date.now()>getR3Deadline())return'TIME EXPIRED. Reload to retry.';
       const k=args.join(' ').trim();
       const ok=rooms.room1&&rooms.room2&&(await sha256Hex(k)===R3_DATA.MH);
       if(ok){
