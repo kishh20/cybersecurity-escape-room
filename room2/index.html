@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Room 2 – THE HACKER'S SECRET OFFICE | Cybersecurity Escape Lab</title>
+  <script type="module" crossorigin src="./assets/index-CUrto_qv.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-2Us3wRcD.css">
+</head>
+<body>
+  <div id="app-shell">
+    <!-- LEFT / CENTER: 3D EXPLORABLE OFFICE -->
+    <main id="viewport-pane">
+      <canvas id="room-canvas"></canvas>
+
+      <!-- Crosshair -->
+      <div id="crosshair" aria-hidden="true"></div>
+
+      <!-- Contextual Interaction Prompt -->
+      <div id="interact-prompt" class="hidden">
+        <span class="prompt-key">E</span>
+        <span id="interact-label">PRESS E TO INTERACT</span>
+      </div>
+
+      <!-- Touch Controls (shown on touch/mobile viewports) -->
+      <div id="touch-controls" aria-label="Mobile movement controls">
+        <div class="dpad">
+          <button data-touch-dir="up" aria-label="Move forward">▲</button>
+          <div class="dpad-mid">
+            <button data-touch-dir="left" aria-label="Move left">◀</button>
+            <button data-touch-dir="right" aria-label="Move right">▶</button>
+          </div>
+          <button data-touch-dir="down" aria-label="Move backward">▼</button>
+        </div>
+        <button id="btn-touch-interact" class="touch-interact">E</button>
+      </div>
+
+      <!-- Top Compact Status HUD -->
+      <header id="hud-top">
+        <div class="hud-brand">
+          <span class="hud-dot"></span>
+          <span>ROOM 2 // THE HACKER'S SECRET OFFICE</span>
+        </div>
+        <div class="hud-chips" id="hud-progress-chips">
+          <span id="hud-timer" class="chip chip-timer" title="Countdown Timer">45:00</span>
+          <button class="chip" data-open-panel="challenges" title="Open Challenge Tracker">
+            CH1 <span id="chip-ch1">○</span>
+          </button>
+          <button class="chip" data-open-panel="challenges" title="Open Challenge Tracker">
+            CH2 <span id="chip-ch2">○</span>
+          </button>
+          <button class="chip" data-open-panel="challenges" title="Open Challenge Tracker">
+            CH3 <span id="chip-ch3">○</span>
+          </button>
+          <button class="chip" data-open-panel="challenges" title="Open Challenge Tracker">
+            CH4 <span id="chip-ch4">○</span>
+          </button>
+          <button class="chip chip-door" id="chip-door" title="Concealed Master Bookshelf Door">
+            SHELF <span id="chip-door-state">🔒</span>
+          </button>
+          <button class="chip chip-master" id="chip-master" data-open-panel="master" title="Main Exit Door (Room 3)">
+            EXIT <span id="chip-master-state">🔒</span>
+          </button>
+        </div>
+        <div class="hud-actions">
+          <button id="btn-mute" class="btn-hud" title="Unmute Ambient Sound & SFX">🔇</button>
+          <button id="btn-toggle-terminal" class="btn-hud btn-hud-term" title="Toggle Webshell">Webshell</button>
+          <button id="btn-open-challenges" class="btn-hud">Challenges</button>
+          <button id="btn-open-dev" class="btn-hud btn-hud-dim">Dev Mode</button>
+          <button id="btn-pause" class="btn-hud">Pause</button>
+        </div>
+      </header>
+
+      <!-- Toast Notifications -->
+      <div id="toast-container"></div>
+
+      <!-- Evidence Inspection Card (Contextual) -->
+      <aside id="evidence-card" class="glass-panel hidden">
+        <div class="panel-header">
+          <div>
+            <div id="ev-category" class="badge">EVIDENCE</div>
+            <h3 id="ev-title">Object Title</h3>
+          </div>
+          <button id="btn-close-evidence" class="btn-icon">✕</button>
+        </div>
+        <p id="ev-id" class="mono-dim"></p>
+        <div id="ev-body" class="ev-body"></div>
+        <div id="ev-actions" class="ev-actions"></div>
+      </aside>
+
+      <!-- Challenge & Progressive Hint Drawer -->
+      <aside id="challenge-drawer" class="glass-panel hidden">
+        <div class="panel-header">
+          <h3>Investigation Challenges &amp; Hints</h3>
+          <button id="btn-close-challenges" class="btn-icon">✕</button>
+        </div>
+        <div id="challenge-list"></div>
+        <div id="master-key-box" class="challenge-item locked">
+          <div class="ch-head">
+            <strong>FINAL: MASTER KEY</strong>
+            <span id="mk-status" class="status-pill">LOCKED</span>
+          </div>
+          <p class="ch-desc">Unlocks after all four flags are verified and the concealed Master Bookshelf door is opened.</p>
+          <div class="ch-submit">
+            <input id="input-master-key" type="text" placeholder="Enter Master Key (R2{...})" disabled />
+            <button id="btn-submit-master" class="btn-primary" disabled>Verify</button>
+          </div>
+          <div id="mk-hints" class="hints-row"></div>
+          <div id="mk-credential-box" class="cred-box hidden"></div>
+        </div>
+      </aside>
+
+      <!-- Multi-Page Document Reader Modal -->
+      <div id="doc-modal" class="overlay hidden">
+        <div class="doc-paper">
+          <div class="panel-header">
+            <strong id="doc-title">Document</strong>
+            <button id="doc-close" class="btn-icon">✕</button>
+          </div>
+          <div id="doc-page" class="doc-page"></div>
+          <div class="doc-nav">
+            <button id="doc-prev" class="btn-secondary">◀ Previous</button>
+            <button id="doc-next" class="btn-secondary">Next ▶</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Readable Bookshelf Modal -->
+      <div id="book-modal" class="overlay hidden">
+        <div class="overlay-card overlay-wide">
+          <div class="panel-header">
+            <div>
+              <div class="badge badge-blue">LIBRARY ARCHIVE</div>
+              <h3>Readable Bookshelf Volumes</h3>
+            </div>
+            <button id="book-close" class="btn-icon">✕</button>
+          </div>
+          <div class="book-layout">
+            <div id="book-list" class="book-list"></div>
+            <div id="book-detail" class="book-detail"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Entry Gate (Room 1 Verification) -->
+      <div id="entry-overlay" class="overlay">
+        <div class="overlay-card">
+          <div class="badge">MODULE 2 // INTEGRATION GATE</div>
+          <h1>THE HACKER'S SECRET OFFICE</h1>
+          <p class="overlay-sub">
+            Verify your Room 1 master key to enter the 3D investigation office and use the Helix Secure webshell.
+          </p>
+          <form id="entry-form">
+            <label>Player ID</label>
+            <input id="entry-player-id" type="text" value="analyst_01" required maxlength="64" />
+            <label>Display Name</label>
+            <input id="entry-display-name" type="text" value="Analyst Zero" maxlength="80" />
+            <label>Room 1 Master Key</label>
+            <input id="entry-room1-key" type="text" placeholder="cyber{...}" required />
+            <div class="entry-note">
+              Need the Room 1 key? <a href="../index.html" style="color:#38bdf8">Return to Room 1</a>.
+            </div>
+            <button type="submit" class="btn-primary btn-full">Enter Room 2</button>
+            <div id="entry-error" class="error-msg hidden"></div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Direct-access Passcode Gate -->
+      <div id="pass-gate" class="overlay" style="z-index:60">
+        <div class="overlay-card">
+          <div class="badge">PASSCODE REQUIRED</div>
+          <h1>Midnight Lockdown</h1>
+          <p class="overlay-sub">Enter the event start passcode to unlock Room 2.</p>
+          <form id="pass-gate-form">
+            <input id="pass-gate-code" type="password" placeholder="Passcode" autocomplete="off" required style="width:100%" />
+            <button type="submit" class="btn-primary btn-full">Unlock</button>
+            <div id="pass-gate-err" class="error-msg" style="background:none;border:0;padding:4px 0"></div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Pause Overlay -->
+      <div id="pause-overlay" class="overlay hidden">
+        <div class="overlay-card">
+          <h2>Investigation Paused</h2>
+          <p class="overlay-sub">
+            Controls: <strong>WASD / Arrows</strong> Move &nbsp;|&nbsp; <strong>Shift</strong> Sprint &nbsp;|&nbsp;
+            <strong>Mouse / Drag</strong> Look &nbsp;|&nbsp; <strong>E</strong> Interact &nbsp;|&nbsp; <strong>ESC</strong> Release
+          </p>
+          <div class="pause-buttons">
+            <button id="btn-resume" class="btn-primary">Resume Exploration</button>
+            <button id="btn-reset-pos" class="btn-secondary">Return to Entrance</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Developer / Instructor Mode Modal -->
+      <div id="dev-overlay" class="overlay hidden">
+        <div class="overlay-card overlay-wide">
+          <div class="panel-header">
+            <div>
+              <div class="badge badge-blue">INSTRUCTOR / DEVELOPER ONLY</div>
+              <h2>Room 2 Management &amp; Answer Registry</h2>
+            </div>
+            <button id="btn-close-dev" class="btn-icon">✕</button>
+          </div>
+          <div id="dev-login-view">
+            <p class="overlay-sub">Instructor backend mode is disabled in this static GitHub Pages build.</p>
+            <form id="dev-login-form" class="dev-login-form">
+              <input id="dev-user" type="text" value="instructor" placeholder="Username" required />
+              <input id="dev-pass" type="password" placeholder="Developer Password" required />
+              <button type="submit" class="btn-primary">Authenticate</button>
+            </form>
+            <div id="dev-error" class="error-msg hidden"></div>
+          </div>
+          <div id="dev-dashboard-view" class="hidden">
+            <div class="dev-tabs">
+              <button class="dev-tab active" data-tab="answers">Answers &amp; Paths</button>
+              <button class="dev-tab" data-tab="players">Players &amp; Reset</button>
+              <button class="dev-tab" data-tab="health">Container Health</button>
+              <button class="dev-tab" data-tab="logs">Audit Logs</button>
+            </div>
+            <div id="dev-tab-content" class="dev-tab-content"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ROOM 1-STYLE WEBSHELL SIDEBAR -->
+    <aside id="ws">
+      <header>
+        <b>Webshell</b>
+        <span>
+          <button id="bh" title="Help">?</button>
+          <button id="br" title="Restart shell">⟳</button>
+          <button id="bf" title="Expand">↗</button>
+          <button id="bx" title="Close">✕</button>
+        </span>
+      </header>
+      <div id="term">
+        <div id="motd">===================================================
+Welcome to the <b>Helix Secure</b> webshell!
+
+💻  Use this shell only to solve this room.
+
+📼  Sessions are logged. Investigate every corner.
+
+🌐  Resources are limited. Type <em>usage</em> to check.
+
+📚  Beginner’s guide: <em>less README_LAB.txt</em>
+
+🚩  Find 4 flags, run <em>submit</em>, then claim the master key.
+===================================================</div>
+        <pre id="out"></pre>
+        <label><span>analyst@webshell:~$</span><input id="cmd" aria-label="terminal command" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+      </div>
+    </aside>
+    <button id="bo" hidden>Open webshell</button>
+  </div>
+
+</body>
+</html>

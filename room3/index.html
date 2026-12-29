@@ -1,0 +1,270 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Operation Dark Server</title>
+<meta name="claude:search" content="A first-person 3D cybersecurity escape room in a server facility. Walk among 24 racks, collect evidence, solve five terminal challenges and open the master vault. Dark industrial look with cyan and amber.">
+<style>
+:root{color-scheme:dark;--bg:#0f171d;--p:#17242d;--t:#e8eef1;--c:#4fd1e0;--a:#f2b544}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--t);font:15px/1.5 system-ui,sans-serif}
+body{display:flex}
+main{flex:1;position:relative;min-width:0;height:100%;overflow:hidden}
+#view{width:100%;height:100%;position:relative;overflow:hidden}
+#view canvas{display:block;width:100%;height:100%}
+.o{position:absolute;inset:0;display:none;place-items:center;background:#0f171dee;z-index:30}.o.on{display:grid}
+.b{box-sizing:border-box;width:min(640px,calc(100% - 32px));max-height:85vh;overflow:auto;background:var(--p);border-top:3px solid var(--c);padding:24px}
+h1{margin:0;font-size:32px}button{background:var(--c);color:#08222a;border:0;padding:10px 18px;margin:6px 6px 0 0;font-weight:600;cursor:pointer}
+#hud{position:absolute;left:12px;top:12px;max-width:330px;background:#0f171dcc;padding:10px 14px;border-left:3px solid var(--a);z-index:10;pointer-events:none}
+#pr,#msg{position:absolute;left:50%;transform:translateX(-50%);background:#0f171ddd;padding:6px 14px;white-space:nowrap;z-index:10;pointer-events:none}#pr{bottom:18%;color:var(--c)}#msg{top:12%;color:var(--a)}#pr:empty,#msg:empty{display:none}
+#x{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff;z-index:10;pointer-events:none}
+/* Room 1-style Webshell sidebar */
+aside#ws{width:38%;min-width:280px;display:flex;flex-direction:column;background:#2b2b2b;color:#ddd;border:6px solid #000;border-top:0;font:12.5px/1.45 monospace;flex-shrink:0;z-index:40}
+#ws[hidden]{display:none}
+#ws.full{position:fixed;inset:0;width:auto!important;z-index:80}
+#ws header{display:flex;justify-content:space-between;align-items:center;background:#0b0708;color:#fff;padding:6px 12px;margin:0 -6px;font:16px system-ui,sans-serif}
+#ws header button{background:none;border:0;font-size:17px;color:#fff;margin:0 3px;padding:4px 8px;cursor:pointer}
+#term{flex:1;overflow-y:auto;overflow-x:hidden;padding:8px 4px}
+#motd{white-space:pre-wrap;overflow-wrap:anywhere}
+#motd em{color:#2bb8c4;font-style:normal}
+#out{flex:none;overflow:visible;padding:8px 0 0;margin:0;color:#ddd;white-space:pre-wrap;overflow-wrap:anywhere}
+#term label{display:flex;gap:8px;color:#5dff8a;align-items:baseline}
+#cmd{flex:1;min-width:0;margin:0;padding:0;border:0;outline:0;background:none;color:#fff;font:inherit}
+#bo{position:fixed;right:8px;bottom:8px;font:14px system-ui,sans-serif;margin:3px;padding:6px 11px;background:#111a3a;color:#d6e2ff;border:1px solid #45579a;border-radius:6px;z-index:70}
+#bo[hidden]{display:none}
+#pass-gate{position:fixed;inset:0;background:#0f171df8;display:grid;place-items:center;z-index:90}
+#pass-gate[hidden]{display:none}
+#pass-gate input{width:100%;box-sizing:border-box;padding:10px;background:#081014;color:#4fd1e0;border:1px solid #4fd1e0;font:15px monospace;margin:10px 0}
+#pass-err{color:#ff6b6b;font-size:13px;min-height:18px;margin-top:6px}
+@media(max-width:760px){body{flex-direction:column}main{flex:none;height:62%}aside#ws{width:100%!important;flex:1;min-height:0}}
+</style></head><body>
+<div id="pass-gate" hidden><form class="b" id="pass-form" style="width:min(380px,90vw)"><h1>Midnight Lockdown</h1><p>Enter the event start passcode to unlock Room 03.</p><input id="pass-code" type="password" placeholder="Passcode" autocomplete="off" required><button type="submit">Unlock</button><div id="pass-err"></div></form></div>
+<main><div id="view">
+<div id="hud"></div><div id="x"></div><div id="pr"></div><div id="msg"></div>
+<div class="o on" id="start"><div class="b"><h1>Operation Dark Server</h1><p>Room 03: the master server facility</p><p>An attacker is inside the infrastructure. Inspect the equipment, prove what happened from the NOC webshell, then open the master vault.</p><p>WASD to move, mouse to look (or drag), E to inspect, T for the webshell, Esc to pause.</p><button id="go">Start mission</button></div></div>
+<div class="o" id="panel"><div class="b"><h2 id="pt"></h2><p id="pb"></p><button data-close>Close</button></div></div>
+<div class="o" id="pause"><div class="b"><h2>Paused</h2><p>WASD move, mouse or drag look, E inspect.</p><label>Look sensitivity <input type="range" id="sens" min="1" max="5" value="2"></label><p><button data-close>Resume</button><button id="pause-ws">Open webshell</button><button onclick="location.reload()">Restart and return to menu</button></p></div></div>
+<div class="o" id="end"><div class="b"><h1>Mission completed</h1><p id="sum"></p><button onclick="location.href='../index.html'">Play again from Room 1</button><button onclick="location.reload()">Replay Room 3</button></div></div>
+</div></main>
+<aside id="ws"><header><b>Webshell</b><span><button id="bh" title="Help">?</button><button id="br" title="Restart shell">⟳</button><button id="bf" title="Expand">↗</button><button id="bx" title="Close">✕</button></span></header>
+<div id="term"><div id="motd">===================================================
+Welcome to the <b>Helix Secure</b> webshell!
+
+💻  NOC master terminal — Room 03 investigation.
+
+📼  Fetch files with <em>get 1</em> .. <em>get 5 &lt;prev_flag&gt;</em>.
+
+💾  Use <em>download &lt;file&gt;</em> to inspect externally.
+
+🔧  Tools: <em>grep sort cut awk base64 base32 binwalk</em>
+    <em>carve zcat vigenere wsdecode xor cat -A</em>
+
+🚩  Verify: <em>flag</em>, <em>room1</em>, <em>room2</em>, then <em>escape</em>.
+===================================================</div><pre id="out"></pre><label><span>noc@webshell:~$</span><input id="cmd" aria-label="terminal command" autocomplete="off" autocapitalize="off" spellcheck="false"></label></div></aside>
+<button id="bo" hidden>Open webshell</button>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script type="module">
+import { R3_DATA } from "./r3data.js";
+import { WebshellEngine, mountWebshellUI, b64ToBytes, sha256Bytes, sha256Hex } from "./webshell.js";
+
+const $=id=>document.getElementById(id),T=THREE;
+const view=$('view');
+const R=new T.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,1.5));R.shadowMap.enabled=true;view.prepend(R.domElement);
+const S=new T.Scene();S.background=new T.Color(0x1a242b);
+const cam=new T.PerspectiveCamera(72,1,.08,120);cam.rotation.order='YXZ';cam.position.set(0,1.6,20);
+new ResizeObserver(()=>{const w=Math.max(100,view.clientWidth),h=Math.max(100,view.clientHeight);cam.aspect=w/h;cam.updateProjectionMatrix();R.setSize(w,h)}).observe(view);
+S.add(new T.HemisphereLight(0xdfeeff,0x303a40,.75));
+const sun=new T.DirectionalLight(0xffffff,.55);sun.position.set(10,30,8);sun.castShadow=true;Object.assign(sun.shadow.camera,{left:-40,right:40,top:40,bottom:-40});sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.001;S.add(sun);
+const G=new T.BoxGeometry(1,1,1),M={},walls=[],solids=[],leds=[],fans=[],cctv=[];
+const mat=(c,o=1,e=0)=>M[[c,o,e]]||(M[[c,o,e]]=new T.MeshStandardMaterial({color:c,roughness:.6,metalness:.3,transparent:o<1,opacity:o,emissive:e?c:0}));
+function box(w,h,d,x,y,z,c,p=S,o=1,e=0){const m=new T.Mesh(G,mat(c,o,e));m.scale.set(w,h,d);m.position.set(x,y,z);m.castShadow=m.receiveShadow=o==1&&!e;p.add(m);solids.push(m);return m}
+const block=(x,z,w,d)=>{const a={x1:x-w/2,x2:x+w/2,z1:z-d/2,z2:z+d/2};walls.push(a);return a};
+function text(lines,w,h,x,y,z,p=S,col='#7fe6f2'){const c=document.createElement('canvas');c.width=512;c.height=Math.round(512*h/w);const g=c.getContext('2d');g.fillStyle='#07151b';g.fillRect(0,0,c.width,c.height);g.fillStyle=col;const s=Math.min(c.height/(lines.length+.5),52);g.font=`600 ${s}px monospace`;lines.forEach((l,i)=>g.fillText(l,16,s*(i+1),480));const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:new T.CanvasTexture(c)}));m.position.set(x,y,z);p.add(m);solids.push(m);return m}
+function item(x,z,w,d,name,info,ev,action){const g=new T.Group();g.position.set(x,0,z);g.userData={name,info,ev,action};S.add(g);if(w)block(x,z,w,d);return g}
+
+// shell
+box(36,.2,48,0,-.1,0,0x56636b);box(36,.2,48,0,12,0,0x273138);
+for(let i=-16;i<=16;i+=4)box(.04,.01,48,i,.006,0,0x2b353c);
+for(let z=-20;z<=20;z+=10){box(36,.4,.4,0,11.6,z,0x44525b);box(14,.1,.6,0,11.3,z+3,0xffffff,S,1,1)}
+for(const x of[-10,10]){box(1,.15,46,x,8,0,0x6b7880);box(.5,.5,46,x*1.6,10,0,0x8a969d)}
+for(const[x,z,w,d]of[[-18,0,.5,48],[18,0,.5,48],[0,24,36,.5],[0,-24,36,.5],[-10,-17,16,.6],[10,-17,16,.6]]){box(w,12,d,x,6,z,0x3c4b55);block(x,z,w,d)}
+
+// racks
+const bad='R02-05';
+[-6,0,6].forEach((z,r)=>{for(let i=0;i<8;i++){const id=`R0${r+1}-0${i+1}`,x=(i-3.5)*2.4;
+const g=item(x,z,1.2,1.2,'Server rack '+id,id==bad?'Status LED red. An unknown process is running. A copy of it is held at the NOC (file 3). Not everything inside a binary is code: carve it.':'Ten blades and four drive bays. Lock intact, power and network links normal. No anomalies.',id==bad?'rack':null);
+box(1.2,2.4,1,0,1.2,-.1,0x1b2227,g);for(let k=0;k<8;k++){box(1,.18,.05,0,.35+k*.24,.43,0x39464e,g);leds.push(box(.05,.05,.02,.38,.35+k*.24,.47,id==bad&&k>4?0xff3b3b:0x35e07a,g,1,1))}
+box(1.14,2.25,.03,0,1.2,.55,0x9fd8e8,g,.16);box(.05,.35,.06,-.48,1.2,.59,0xc8d0d4,g);text([id],.9,.25,0,2.55,.45,g)}});
+
+// screens and desks
+function desk(x,z,name,lines,info,ev,action){const g=item(x,z,3.4,1.4,name,info,ev,action);box(3.4,.1,1.3,0,.8,0,0x6d5f50,g);for(const s of[-1.6,1.6])box(.1,.8,1.2,s,.4,0,0x222a30,g);
+for(const s of[-.8,.8]){box(.1,.3,.1,s,1,-.3,0x111111,g);box(1.5,.9,.08,s,1.55,-.35,0x111111,g);text(lines,1.4,.8,s,1.55,-.3,g)}
+box(.9,.04,.3,0,.87,.25,0x20272c,g);box(.15,.05,.22,.7,.87,.3,0x20272c,g);box(.3,.6,.6,1.2,.3,0,0x151b1f,g);box(.04,.04,.02,1.2,.45,.31,0x35e07a,g,1,1);
+box(.6,.1,.6,0,.5,1.4,0x28343c,g);box(.6,.7,.1,0,.9,1.7,0x28343c,g);box(.1,.5,.1,0,.25,1.4,0x111111,g);block(x,z+1.5,.7,.7)}
+desk(8,12,'Workstation 01: network traffic',['TRAFFIC MONITOR','DNS volume high','host: row 2','since 02:14'],'Data left quietly, one DNS question at a time (file 2). Order the pieces, decode an alphabet of 32, then unmask with the first secret.','net');
+desk(13.5,12,'Workstation 02: security logs',['AUTH LOG','01:58 many failures','02:03 one success','file 1 at NOC'],'The intruder knocked with strange names before getting in (file 1: get 1). Read only his knocks, in time order. Sixty-four symbols.','log');
+desk(-12,15,'NOC master terminal',['MASTER CONTROL','1 ALERT: R02 row','CPU 91%  MEM 77%','press E'],'', null,'term');
+[['NETWORK TOPOLOGY','core - dist - R01','           \\- R02 !','           \\- R03'],['SECURITY EVENTS','CRIT outbound 4444','WARN auth failures','INFO fan 3 service'],['SERVER HEALTH','23 online normal','1 degraded','uptime 41d']].forEach((l,i)=>{const m=text(l,4,2.4,-17.7,3.4,8+i*4.2);m.rotation.y=Math.PI/2});
+
+// equipment
+function cab(x,z,w,d,c,name,info,ev){const g=item(x,z,w,d,name,info,ev);box(w,2.3,d,0,1.15,0,c,g);text([name],Math.max(w,d)*.8,.3,0,2.55,0,g).rotation.y=x<0?Math.PI/2:-Math.PI/2;for(let i=0;i<4;i++){const l=box(.06,.08,.08,(x<0?1:-1)*(w/2+.02),1.8,-.3+i*.2,i==3?0xf2b544:0x35e07a,g,1,1);leds.push(l)}return g}
+for(let i=0;i<3;i++)cab(16,-14+i*3,1.4,2,0x58656c,'UPS '+(i+1),'230 V, load 61%, batteries healthy. A brief 02:10 dip was scheduled testing and is unrelated.');
+for(let i=0;i<3;i++)cab(-16,-14+i*3,1.4,2,0x26333c,'Network cabinet '+(i+1),i==1?'Patch panel port 17 links R02-05 straight to the internet uplink, bypassing the firewall. Copper and fiber links otherwise normal.':'Patch panels and fiber trays. All links match the diagram.',i==1?'patch':null);
+for(const x of[-16,16])for(const z of[-2,4]){const g=cab(x,z,1.6,3,0x8b979e,'Cooling unit','21 °C supply air. Fan noise complaint last week is a worn bearing, not an attack.');const f=new T.Group();f.position.set(x<0?.85:-.85,1.1,0);g.add(f);for(let k=0;k<3;k++)box(.05,1.2,.18,0,0,0,0x222a30,f).rotation.x=k*Math.PI/3;fans.push(f)}
+desk(12.5,4,'Security station',['CCTV  CAM 1-4','MAINT NOTE PINNED','VAULT CODE RULE'],'Pinned note: the cleaner hid his tracks between the lines of the maintenance log (file 4). Show whitespace.','note');
+for(const[x,z]of[[-17,22],[17,22],[-17,-15],[17,-15]]){const g=new T.Group();g.position.set(x,6,z);S.add(g);box(.4,.3,.8,0,0,0,0xdde3e6,g);cctv.push(g)}
+
+// distractions - inspectable but lead nowhere
+function prop(x,z,w,d,h,c,name,info){const g=item(x,z,w,d,name,info);box(w,h,d,0,h/2,0,c,g);return g}
+prop(-5,20,1,1,1.4,0x8a6d3a,'Vending machine','Humming quietly. Snack slots are full and the change tray is empty. Nothing taped behind it.');
+prop(5,20,1.6,.6,1.1,0xb23b3b,'Fire extinguisher cabinet','Inspected and signed off last month. The evacuation map inside shows exits only.');
+prop(-14,9,1.2,1.8,1.9,0x5b4636,'Staff lockers','Three are locked. One hangs open: a hoodie and a half-eaten sandwich. Nothing hidden inside.');
+prop(14,9,2,.8,1,0xd8d2b8,'Whiteboard','Old sprint notes and a doodle. Someone scrawled "CYBER{not_the_answer}" as an office joke months ago - it has never been a real flag.');
+prop(3,-3,.7,.7,.9,0x2b2f33,'Recycling bin','Shredded printouts, cross-cut by facilities on a weekly schedule. Nothing legible survived.');
+prop(-3,3,1.4,.6,1,0xc9c9c9,'Spare parts cart','Loose patch cables and a drive pulled for failure. It was wiped and degaussed before being shelved.');
+prop(10,-20,.9,.9,1.6,0x3a4650,'Water cooler','Half full. A sign-up sheet for the facilities team is pinned above it, unrelated to the incident.');
+prop(-10,-20,1.1,.5,.9,0x6b5a3a,'Lost-and-found box','Umbrellas, a phone charger, and a visitor lanyard with no name on the badge.');
+
+// vault
+const door=box(4,4.5,.4,0,2.25,-17,0x78858d),doorWall=block(0,-17,4,.6);box(4,7.5,.6,0,8.25,-17,0x3c4b55);
+for(const x of[-2.2,2.2])box(.4,4.8,.9,x,2.4,-17,0xf2b544);
+for(const y of[-.25,.25])box(.8,.07,.3,0,y,.7,0x222a30,door);
+text(['MASTER SERVER VAULT','RESTRICTED'],4,1,0,5.3,-16.6,S,'#f2b544');
+const panel=item(3.3,-16.4,0,0,'Biometric vault panel','Locked. Needs the keys from rooms 1 and 2 and the master flag.');box(.7,1,.15,0,1.4,0,0x151b1f,panel);const lamp=box(.3,.15,.05,0,1.65,.1,0xff3b3b,panel,1,1);
+const core=item(0,-21,2,1.2,'Master server','Secured.');box(2,3,1.2,0,1.5,0,0x1b2227,core);text(['MASTER SERVER'],1.8,.4,0,2.6,.62,core);
+
+// state
+const found=new Set(),names={rack:'Unknown binary on a row 2 rack',net:'DNS exfiltration',log:'Break-in through failed logins',patch:'Firewall bypass on port 17',note:'Cover-up note'};
+let open=false,active=false,target=null,yaw=0,pitch=0,AC,suppressPause=false,gameTime=0;
+const got=new Set(),rooms={};
+function hud(){$('hud').innerHTML=`<b>${open?'Enter the vault':'Flags '+got.size+'/4, room keys '+Object.keys(rooms).length+'/2'}</b><br>Evidence ${found.size}/5<br>Inspect equipment, then use the NOC webshell.`}
+function beep(f,d=.15,v=.08){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;g.gain.value=v;o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d)}
+let mt;const say=s=>{$('msg').textContent=s;clearTimeout(mt);mt=setTimeout(()=>$('msg').textContent='',3000)};
+function show(id){document.querySelectorAll('.o').forEach(e=>e.classList.toggle('on',e.id==id));active=!id;for(const k in keys)delete keys[k];if(id&&document.pointerLockElement){suppressPause=true;document.exitPointerLock()}if(!id)lock()}
+const lock=()=>{try{const p=R.domElement.requestPointerLock();p&&p.catch(()=>{})}catch(e){}};
+$('go').onclick=()=>{try{AC=new AudioContext();const o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.value=60;g.gain.value=.03;o.connect(g).connect(AC.destination);o.start()}catch(e){}show();hud()};
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>show());
+const keys={};
+
+// Passcode gate (if opened directly without going through Room 1)
+if(sessionStorage.getItem('ctf_passcode_ok')!=='1'){$('pass-gate').hidden=false;$('pass-code').focus()}
+$('pass-form').onsubmit=async e=>{e.preventDefault();if(await sha256Hex($('pass-code').value.trim())===R3_DATA.PASS_HASH){sessionStorage.setItem('ctf_passcode_ok','1');$('pass-gate').hidden=true}else $('pass-err').textContent='Invalid passcode.'};
+
+// Client-side Stage file decryption (byte-for-byte identical to server.py)
+const STAGE_META={
+  '1':{name:'auth.log',data:R3_DATA.F1,need:null,bin:false},
+  '2':{name:'netflow.log',data:R3_DATA.F2,need:0,bin:false},
+  '3':{name:'authd.bin',data:R3_DATA.F3,need:1,bin:true},
+  '4':{name:'maintenance.txt',data:R3_DATA.F4,need:2,bin:false},
+  '5':{name:'vault.enc',data:R3_DATA.F5,need:3,bin:false},
+};
+async function fetchStageBytes(stage, prevKey){
+  const m=STAGE_META[stage];
+  if(!m)return null;
+  if(m.need!==null){
+    if(await sha256Hex(prevKey||'')!==R3_DATA.FH[m.need])return null;
+    const raw=b64ToBytes(m.data);
+    const k=await sha256Bytes(prevKey);
+    const out=new Uint8Array(raw.length);
+    for(let i=0;i<raw.length;i++)out[i]=raw[i]^k[i%k.length];
+    return{name:m.name,bytes:out,bin:m.bin};
+  }
+  return{name:m.name,bytes:b64ToBytes(m.data),bin:m.bin};
+}
+
+// Room 1-style Webshell
+const HELP='get 1\nget <2-5> <previous flag>   (5 = vault, needs flag 4)\nflag <CYBER{...}>\nroom1 <key>   room2 <key>\nescape <master flag>   download <file>   clear';
+const engine=new WebshellEngine({
+  user:'noc',
+  host:'webshell',
+  home:'/home/noc',
+  vfs:{
+    '/home/noc/README.txt':'NOC Master Terminal — Room 03\nRun `get 1` to pull auth.log into ~.\nThen `get 2 <flag1>`, `get 3 <flag2>`, `get 4 <flag3>`, `get 5 <flag4>`.\nVerify each with `flag <CYBER{...}>`, then `room1 <key>`, `room2 <key>`, `escape <master>`.\nType `help` for all forensic tools (grep, sort, cut, awk, base64, base32, binwalk, carve, zcat, vigenere, wsdecode, xor, download).\n'
+  },
+  helpExtra:'Room 03: '+HELP.replace(/\n/g,'  |  '),
+  getUsage:()=>`disk: 12K of 1G  |  network: disabled  |  flags: ${got.size}/4  |  room keys: ${Object.keys(rooms).length}/2`,
+  customCommands:{
+    get:async(args,eng)=>{
+      const stage=args[0];
+      const key=args[1]||'';
+      const dl=args.includes('--dl');
+      const res=await fetchStageBytes(stage,key);
+      if(!res)return'Access denied.';
+      eng.putBytes(`${eng.home}/${res.name}`,res.bytes,res.bin);
+      if(dl){
+        const url=URL.createObjectURL(new Blob([res.bytes],{type:'application/octet-stream'}));
+        const a=document.createElement('a');a.href=url;a.download=res.name;a.click();
+        setTimeout(()=>URL.revokeObjectURL(url),1000);
+      }
+      return`Saved ${res.name} (${res.bytes.length} bytes) to ~/${res.name}`+(dl?' and downloaded.':'  (run: download '+res.name+' to save externally)');
+    },
+    flag:async(args)=>{
+      const k=args.join(' ').trim();
+      const h=await sha256Hex(k);
+      const idx=R3_DATA.FH.indexOf(h);
+      if(idx>=0){got.add(idx+1);hud();beep(900,.3);return'Flag '+(idx+1)+' accepted.'}
+      return'Rejected.';
+    },
+    room1:async(args)=>{
+      const k=args.join(' ').trim();
+      if(await sha256Hex(k)===R3_DATA.R1H){rooms.room1=k;hud();beep(750,.2);return'Room key accepted.'}
+      return'Rejected. Expected the Room 1 master key (cyber{...}).';
+    },
+    room2:async(args)=>{
+      const k=args.join(' ').trim();
+      if(await sha256Hex(k)===R3_DATA.R2H){rooms.room2=k;hud();beep(750,.2);return'Room key accepted.'}
+      return'Rejected. Expected the Room 2 master key (R2{...}).';
+    },
+    escape:async(args)=>{
+      const k=args.join(' ').trim();
+      const ok=rooms.room1&&rooms.room2&&(await sha256Hex(k)===R3_DATA.MH);
+      if(ok){
+        open=true;
+        if(walls.includes(doorWall))walls.splice(walls.indexOf(doorWall),1);
+        lamp.material=mat(0x35e07a,1,1);
+        panel.userData.info='Access authorized.';
+        hud();beep(300,1.5);
+        return'Vault unlocked. Walk inside.';
+      }
+      return'Denied. Both room keys and the master flag are required.';
+    }
+  }
+});
+
+const wsUI=mountWebshellUI(engine,{
+  ws:$('ws'),term:$('term'),out:$('out'),cmd:$('cmd'),
+  bh:$('bh'),br:$('br'),bf:$('bf'),bx:$('bx'),bo:$('bo')
+});
+$('pause-ws').onclick=()=>{show();suppressPause=true;if(document.pointerLockElement)document.exitPointerLock();wsUI.focus()};
+$('ws').addEventListener('mousedown',()=>{suppressPause=true;if(document.pointerLockElement)document.exitPointerLock()});
+
+const typing=()=>document.activeElement===$('cmd')||!$('pass-gate').hidden;
+onkeydown=e=>{
+  if(!$('pass-gate').hidden)return;
+  if(document.activeElement===$('cmd'))return;
+  if(e.code=='Escape'){if(!$('start').classList.contains('on')&&!$('end').classList.contains('on'))show(active?'pause':'');return}
+  if(!active)return;
+  if(e.code=='KeyT'){e.preventDefault();suppressPause=true;if(document.pointerLockElement)document.exitPointerLock();wsUI.focus();return}
+  keys[e.code]=1;
+  if(e.code=='KeyE'&&target){e.preventDefault();use(target)}
+};
+onkeyup=e=>delete keys[e.code];
+document.addEventListener('pointerlockchange',()=>{
+  if(!document.pointerLockElement&&active){
+    if(suppressPause){suppressPause=false;return}
+    show('pause');
+  }
+});
+R.domElement.onmousedown=()=>{if(active){$('cmd').blur();lock()}};
+onmousemove=e=>{if(!active||!(document.pointerLockElement||e.buttons))return;const s=$('sens').value*.001;yaw-=e.movementX*s;pitch=Math.max(-1.4,Math.min(1.4,pitch-e.movementY*s))};
+function use(u){beep(700);if(u.action=='term'){suppressPause=true;if(document.pointerLockElement)document.exitPointerLock();wsUI.focus();return}if(u.ev&&!found.has(u.ev)){found.add(u.ev);say('Evidence recorded: '+names[u.ev]);hud()}$('pt').textContent=u.name;$('pb').textContent=u.info;show('panel')}
+
+// loop
+const ray=new T.Raycaster(),mid=new T.Vector2(),clock=new T.Clock(),hit=(x,z)=>walls.some(w=>Math.hypot(x-Math.max(w.x1,Math.min(x,w.x2)),z-Math.max(w.z1,Math.min(z,w.z2)))<.3);
+let t=0,n=0;
+R.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05);t+=dt;if(active&&!typing())gameTime+=dt;cam.rotation.set(pitch,yaw,0);
+if(active&&!typing()){const f=(keys.KeyW?1:0)-(keys.KeyS?1:0),s=(keys.KeyD?1:0)-(keys.KeyA?1:0),l=Math.hypot(f,s)||1,v=3.6*dt/l,p=cam.position;
+const dx=(s*Math.cos(yaw)-f*Math.sin(yaw))*v,dz=(-s*Math.sin(yaw)-f*Math.cos(yaw))*v;if(!hit(p.x+dx,p.z))p.x+=dx;if(!hit(p.x,p.z+dz))p.z+=dz;
+if(open&&p.z<-19){$('sum').textContent=`The breach is contained. Evidence ${found.size}/5, flags 4/4 and master, time ${Math.round(gameTime/60)} minutes.`;beep(1200,.8);show('end')}
+if(n++%4==0){ray.setFromCamera(mid,cam);const h=ray.intersectObjects(solids)[0];let o=h&&h.distance<3.2?h.object:null;while(o&&!o.userData.name)o=o.parent;target=o?o.userData:null}}
+$('pr').textContent=active&&target&&!typing()?'[E] Inspect '+target.name:'';
+if(open&&door.position.y<6.8)door.position.y+=dt*1.2;
+fans.forEach(f=>f.rotation.x+=dt*6);cctv.forEach((c,i)=>c.rotation.y=Math.sin(t*.5+i)*.8);leds.forEach((l,i)=>l.visible=Math.sin(t*3+i*1.7)>-.7);
+R.render(S,cam)});
+</script></body></html>
